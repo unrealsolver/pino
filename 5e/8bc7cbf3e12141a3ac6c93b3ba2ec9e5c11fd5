@@ -1,0 +1,39 @@
+apps/pino-web/src/pino_web/routes/__init__.py
+  s_28a646b9282ea6::t_a996d81042de44 7,14
+apps/pino-web/src/pino_web/routes/listings.py
+  s_cee1036102118f::t_37465defbdcd38 1-138
+apps/pino-web/src/pino_web/templates/city_listing.html
+  s_cee1036102118f::t_09d368ae844aa7 1-73
+apps/pino-web/tests/test_city_listings.py
+  s_cee1036102118f::t_7859df9200dfd7 1-71
+pyproject.toml
+  s_cee1036102118f::t_546adb707bbad3 20
+uv.lock
+  s_28a646b9282ea6::t_8b23abe1faf821 19,233-244,507,515
+apps/pino-web/pyproject.toml
+  s_28a646b9282ea6::t_4295704bfeef1c 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5e8bc7cbf3e12141a3ac6c93b3ba2ec9e5c11fd5",
+  "prompts": {},
+  "sessions": {
+    "s_28a646b9282ea6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18424-a2cb-79f0-b786-563e42522406",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    },
+    "s_cee1036102118f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18e45-d471-74b3-9108-ab1515a7f5f8",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
