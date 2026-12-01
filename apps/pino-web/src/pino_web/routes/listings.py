@@ -7,8 +7,8 @@ from typing import Annotated
 from urllib.parse import quote, urlencode
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from jinja2 import Environment, PackageLoader, select_autoescape
 from pino_core.cities import resolve_city
 from pino_core.schedules import ProjectedOccurrence
@@ -18,6 +18,7 @@ from pino_web.services.events import MONTHLY_LISTING_DAYS, EventService
 
 PUBLIC_ORIGIN = "https://pino.based.lt"
 VILNIUS_CITY_ID = "lt/vilnius"
+LEGACY_FILTER_KEYS = {"date_from", "date_to", "category", "min_score", "q"}
 EDITIONS = {
     "lt": {
         "language": "Lietuvių",
@@ -60,12 +61,14 @@ templates = Environment(loader=PackageLoader("pino_web"), autoescape=select_auto
 
 @router.get("/{language}/vilnius", response_class=HTMLResponse, include_in_schema=False)
 def city_listing(
-    language: str, service: Annotated[EventService, Depends(get_event_service)]
-) -> HTMLResponse:
+    language: str, request: Request, service: Annotated[EventService, Depends(get_event_service)]
+) -> Response:
     edition = EDITIONS.get(language)
     city = resolve_city(VILNIUS_CITY_ID)
     if edition is None or city is None:
         raise HTTPException(status_code=404, detail="City listing not found")
+    if language == "lt" and LEGACY_FILTER_KEYS.intersection(request.query_params):
+        return RedirectResponse(f"/vilnius?{request.url.query}", status_code=307)
 
     city_timezone = ZoneInfo(city.timezone)
     now = datetime.now(city_timezone)

@@ -69,3 +69,14 @@ def test_published_city_listings_render_localized_html_and_group_occurrences(
                 "date_to": ["2026-10-25T23:59:59.999000+02:00"],
             }
         assert client.get("/fr/vilnius").status_code == 404
+
+
+def test_legacy_filtered_lithuanian_city_links_redirect_to_browser(tmp_path: Path) -> None:
+    store = SQLiteStore(tmp_path / "pino.sqlite")
+    with TestClient(create_app(config=PinoConfig(), store=store)) as client:
+        query = "category=music&category=art&q=gyva%20muzika&utm_source=share"
+        redirect = client.get(f"/lt/vilnius?{query}", follow_redirects=False)
+        assert redirect.status_code == 307
+        assert redirect.headers["location"] == f"/vilnius?{query}"
+        assert client.get("/lt/vilnius?utm_source=share").status_code == 200
+        assert client.get(f"/en/vilnius?{query}", follow_redirects=False).status_code == 200

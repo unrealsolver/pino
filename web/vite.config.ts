@@ -7,7 +7,8 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": "http://127.0.0.1:8765",
-      "/media": "http://127.0.0.1:8765"
+      "/media": "http://127.0.0.1:8765",
+      "^/(en|lt)/vilnius/?(\\?|$)": "http://127.0.0.1:8765"
     }
   },
   test: {

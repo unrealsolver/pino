@@ -1,6 +1,6 @@
 # Public event routes and city listings
 
-**Drafted 2026-11-30. City rendering decision accepted 2026-12-01.** Python serves the monthly listing at `/lt/vilnius` and `/en/vilnius` for readers and crawlers alike. The URL selects the language. Each event appears once at its next relevant date, with its remaining dates available from that entry. At `/vilnius`, the React SPA renders individual occurrences and manages its UI language client-side. Entry defaults and legacy filtered-link handling remain open. See the [multilingual SEO proposal](multilingual-event-seo-proposal.md) and [routing roadmap](web-routing-plan.md).
+**Drafted 2026-11-30. City rendering decision accepted 2026-12-01.** Python serves the monthly listing at `/lt/vilnius` and `/en/vilnius` for readers and crawlers alike. The URL selects the language. Each event appears once at its next relevant date, with its remaining dates available from that entry. At `/vilnius`, the React SPA renders individual occurrences and manages its UI language client-side. Entry defaults remain open. See the [multilingual SEO proposal](multilingual-event-seo-proposal.md) and [routing roadmap](web-routing-plan.md).
 
 ## Naming
 
@@ -43,7 +43,7 @@ A published city with temporarily empty listings can still show the requested da
 | `/`, `/lt` | SPA entry paths that send readers to `/vilnius` | Proposed public entry behavior above. Preserve existing requests with browser filters by sending them to the SPA with the query intact. |
 | `/event/` | Legacy SPA browser entry | Continue to send readers to `/vilnius`, preserving filters. |
 | `/vilnius` | SPA city browser | Keep it as the interactive Vilnius route and link to it from the public listing. |
-| `/lt/vilnius` | Country-qualified alias for the SPA city browser | This URL overlaps the proposed Lithuanian listing. Render the public listing for a plain visit and forward requests with existing browser filters to `/vilnius` with the query intact. Verify the handling of shared links before approval. |
+| `/lt/vilnius` | Former country-qualified alias for the SPA city browser | Render the Lithuanian public listing. Requests containing an existing browser filter receive a temporary redirect to `/vilnius` with the entire query intact. |
 | `/vilnius?date_from=…&date_to=…` | Shareable browser filters. The browser also supports `category`, `min_score`, and `q`. | Use these links for browsing a period. Reserve indexable URLs for published listing pages. |
 | `/event/{refinement_id}` | Current SPA detail page. Its link may break on re-refinement. | Use these links in the first city listings. When durable URLs launch, redirect known legacy IDs to their corresponding public event only when the mapping is established. |
 | `/status` | SPA status page | Keep as an operational page. |
@@ -58,5 +58,4 @@ Reuse the existing public ID for a clear match on re-refinement. The usual case 
 
 1. **Root default.** Prefer a predictable launch default of Lithuanian. A city and language chooser at `/` is an alternative if English-speaking or multi-city traffic merits an extra choice before the listings.
 2. **Language entry with several cities.** Prefer showing all cities available in that language. A configured default city with a prominent city switch is an alternative if most people using that language are looking for one city.
-3. **Existing filtered links.** Confirm the proposed forwarding of legacy browser filters on `/lt/vilnius` to `/vilnius`.
-4. **Geographic entry.** Consider an explicit country route only when browsing by country becomes useful. Keep country and language independently selectable if that route is introduced.
+3. **Geographic entry.** Consider an explicit country route only when browsing by country becomes useful. Keep country and language independently selectable if that route is introduced.
