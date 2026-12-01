@@ -1,0 +1,47 @@
+docs/multilingual-event-seo-proposal.md
+  s_cee1036102118f::t_f012d277a1a952 1-35
+docs/public-event-routes-proposal.md
+  s_f989647b7db1bb::t_80fc6c990dec51 1-62
+docs/web-routing-plan.md
+  s_f989647b7db1bb::t_26da3153f0b8c3 96-100,202-205
+apps/pino-web/src/pino_web/repositories/events.py
+  s_28a646b9282ea6::t_6bd688b4340030 36-46
+apps/pino-web/src/pino_web/services/events.py
+  s_28a646b9282ea6::t_9d7596822ea2b8 11,18,32-40,146-207
+apps/pino-web/tests/test_cities_api.py
+  s_28a646b9282ea6::t_af96f108cf877f 11,341-403
+packages/pino-core/src/pino_core/storage.py
+  s_28a646b9282ea6::t_79f13d69c95973 727,729-743,748,789,791,794-796,806,826
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "72d0d4e665c7e4ed41ab9df8f50aab5487203960",
+  "prompts": {},
+  "sessions": {
+    "s_28a646b9282ea6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18424-a2cb-79f0-b786-563e42522406",
+        "model": "unknown"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    },
+    "s_cee1036102118f": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18e45-d471-74b3-9108-ab1515a7f5f8",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    },
+    "s_f989647b7db1bb": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9b23b7c0-4337-4e4c-87ac-0f55ca5b5509",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
