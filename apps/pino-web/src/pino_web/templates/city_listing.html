@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ edition.title }} · Pino</title>
+  <meta name="description" content="{{ edition.description }}">
+  <link rel="canonical" href="{{ public_origin }}/{{ language }}/vilnius">
+  {% for code in editions %}
+  <link rel="alternate" hreflang="{{ code }}" href="{{ public_origin }}/{{ code }}/vilnius">
+  {% endfor %}
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #24211e; background: #fffdfa }
+    body { max-width: 46rem; margin: auto; padding: 1.5rem 1rem; line-height: 1.5 }
+    header { display: flex; justify-content: space-between; gap: 1rem }
+    nav { display: flex; gap: 1rem; flex-wrap: wrap }
+    a { color: #724300 }
+    h1 { margin-bottom: 0 }
+    section { border-top: 1px solid #e8dfd3; margin-top: 1.5rem; padding-top: .75rem }
+    h2 { margin: 0; font-size: 1.125rem }
+    .events { list-style: none; padding: 0; margin-bottom: 0 }
+    .events > li + li { margin-top: .8rem }
+    .event-meta { color: #59524a; font-size: .9rem }
+    summary { cursor: pointer }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>Pino</strong>
+    <nav>
+      {% for code, variant in editions.items() %}
+        {% if code == language %}
+        <span lang="{{ code }}" aria-current="page">{{ variant.language }}</span>
+        {% else %}
+        <a href="/{{ code }}/vilnius" lang="{{ code }}" hreflang="{{ code }}">{{ variant.language }}</a>
+        {% endif %}
+      {% endfor %}
+    </nav>
+  </header>
+  <main>
+    <h1>{{ edition.title }}</h1>
+    <p>{{ first_day }} – {{ last_day }} · <a href="/vilnius">{{ edition.browse }}</a></p>
+    {% for day in days %}
+    <section>
+      <h2><time datetime="{{ day.date }}">{{ day.label }}</time></h2>
+      <a href="{{ day.browse_url }}">{{ edition.browse_day }}</a>
+      <ul class="events">
+        {% for event in day.events %}
+        <li>
+          <a href="{{ event.href }}">{{ event.title }}</a>
+          <div class="event-meta">
+            {{ event.occurrences[0] }}{% if event.location %} · {{ event.location }}{% endif %}
+          </div>
+          {% if event.occurrences|length > 1 %}
+          <details class="event-meta">
+            <summary>{{ edition.schedule }}</summary>
+            <ul>
+              {% for occurrence in event.occurrences[1:] %}
+              <li>{{ occurrence }}</li>
+              {% endfor %}
+            </ul>
+          </details>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% else %}
+    <p>{{ edition.empty }}</p>
+    {% endfor %}
+  </main>
+</body>
+</html>
