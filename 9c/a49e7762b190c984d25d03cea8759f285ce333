@@ -1,0 +1,14 @@
+copy-files.sh
+  h_958082ecdc4af7 6,11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9ca49e7762b190c984d25d03cea8759f285ce333",
+  "prompts": {},
+  "humans": {
+    "h_958082ecdc4af7": {
+      "author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
