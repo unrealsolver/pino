@@ -1,0 +1,25 @@
+apps/pino-web/src/pino_web/routes/listings.py
+  s_d70be03ce830ae::t_bdb415b04c463d 10-11,21,64-65,70-71
+apps/pino-web/tests/test_city_listings.py
+  s_d70be03ce830ae::t_882c5e1b76c5ec 72-82
+docs/public-event-routes-proposal.md
+  s_d70be03ce830ae::t_63234c373ca000 3,46,61
+web/vite.config.ts
+  s_d70be03ce830ae::t_430653865eaf69 10-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e1aacac711e230cde2ee338f25605f416f002a0c",
+  "prompts": {},
+  "sessions": {
+    "s_d70be03ce830ae": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a23332-378f-78d2-941f-729b0490a424",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
