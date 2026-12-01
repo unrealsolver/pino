@@ -93,6 +93,11 @@ Use disposable databases only; live migration/publication is separate work.
 
 ## Proposal B: route and rendering contract
 
+The [city rendering decision of 2026-12-01](public-event-routes-proposal.md)
+supersedes the city alias and rendering sequence below for Vilnius. Python serves
+grouped monthly HTML at `/lt/vilnius` and `/en/vilnius`. The expanded React
+browser lives at `/vilnius`. The linked proposal includes the implementation plan.
+
 | Route | Contract |
 | --- | --- |
 | `/` | Entry redirect to a supported IP-inferred city when available, otherwise Vilnius |
@@ -193,6 +198,10 @@ and the information already in the row. The poster preview can ship independentl
 of the detail page.
 
 ## Delivery sequence
+
+The [multilingual event SEO proposal](multilingual-event-seo-proposal.md) from
+2026-11-26 proposes moving a public city guide ahead of durable event IDs and
+records the conditions under which that order makes sense.
 
 | Slice | Deliverable | Depends on | Acceptance gate |
 | --- | --- | --- | --- |

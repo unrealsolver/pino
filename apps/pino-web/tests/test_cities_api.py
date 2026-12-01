@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from pino_core import cities as cities_module
-from pino_core.cities import City
+from pino_core.cities import City, resolve_city
 from pino_core.config import PinoConfig
 from pino_core.models import Record, Refinement
 from pino_core.storage import SQLiteStore
@@ -336,6 +336,69 @@ def test_schedule_timezone_keeps_occurrence_instant_when_city_timezone_differs(
             datetime(2026, 6, 10, 18, 0, tzinfo=timezone.utc),
         )
     ]
+
+
+def test_monthly_listing_groups_schedules_and_keeps_later_events(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    city = resolve_city("lt/vilnius")
+    assert city is not None
+    schedules = {
+        "Daily exhibition": {
+            "kind": "recurrence",
+            "frequency": "weekly",
+            "from": "2026-06-01",
+            "rules": [
+                {
+                    "weekdays": [
+                        "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"
+                    ],
+                    "start": f"{hour:02d}:00",
+                    "end": f"{hour + 1:02d}:00",
+                }
+                for hour in range(8, 20)
+            ],
+        },
+        "Irregular performance": {
+            "kind": "occurrences",
+            "occurrences": [
+                {"start": "2026-06-20T19:00"},
+                {"start": "2026-06-10T19:00"},
+                {"start": "2026-06-02T19:00"},
+            ],
+        },
+    }
+    for title, schedule in schedules.items():
+        record = store.add_record(Record(kind="event", source="test", title=title, text=title))
+        store.replace_refinements(
+            record.record.id,
+            [
+                Refinement(
+                    record_id=record.record.id,
+                    content_kind="event",
+                    city_id=city.id,
+                    schedule={"version": 1, "timezone": city.timezone, **schedule},
+                    refiner="test",
+                )
+            ],
+        )
+    _event(store, city.id, "Already ended", "2026-06-01T22:00Z", "2026-06-02T09:00Z")
+    _event(store, city.id, "Continuous exhibition", "2026-06-01T10:00Z", "2026-06-25T18:00Z")
+    _event(store, city.id, "Late one-off", "2026-07-01T20:59Z")
+    _event(store, city.id, "Outside local month", "2026-07-01T21:00Z")
+    _event(store, None, "Unassigned", "2026-06-10T08:00Z")
+    service = EventService(config=PinoConfig(), repository=EventRepository(store))
+
+    events = service.list_monthly_events(city, now=datetime(2026, 6, 2, 10, tzinfo=timezone.utc))
+
+    assert {event.title for event in events[:2]} == {"Continuous exhibition", "Daily exhibition"}
+    assert [event.title for event in events[2:]] == ["Irregular performance", "Late one-off"]
+    by_title = {event.title: event for event in events}
+    assert len(by_title["Daily exhibition"].occurrences) > EventFilters().limit
+    continuous = by_title["Continuous exhibition"]
+    assert continuous.next_date.isoformat() == "2026-06-02"
+    assert [item.starts_at.day for item in continuous.occurrences] == [1]
+    assert [item.starts_at.day for item in by_title["Irregular performance"].occurrences] == [2, 10, 20]
+    assert by_title["Late one-off"].next_date.isoformat() == "2026-07-01"
 
 
 def _store(tmp_path: Path) -> SQLiteStore:

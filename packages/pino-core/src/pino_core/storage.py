@@ -724,28 +724,28 @@ class DatabaseStore:
         window_end: datetime,
         city_id: str | None = None,
         scan_limit: int,
+        include_open_schedules: bool = False,
     ) -> Generator[tuple[Record, Refinement], None, None]:
+        start = refinements_table.c.relevant_from
+        end = refinements_table.c.relevant_to
+        in_window = and_(
+            start <= window_end,
+            or_(end >= window_start, and_(end.is_(None), start >= window_start)),
+        )
+        if include_open_schedules:
+            in_window = or_(
+                in_window,
+                and_(
+                    refinements_table.c.schedule["kind"].as_string() == "recurrence",
+                    or_(start.is_(None), start <= window_end),
+                    or_(end.is_(None), end >= window_start),
+                ),
+            )
         with Session(self.engine) as session:
             query = (
                 select(records_table, refinements_table)
                 .join(refinements_table, records_table.c.id == refinements_table.c.record_id)
-                .where(
-                    and_(
-                        refinements_table.c.content_kind == "event",
-                        refinements_table.c.relevant_from.is_not(None),
-                        or_(
-                            and_(
-                                refinements_table.c.relevant_to.is_(None),
-                                refinements_table.c.relevant_from >= window_start,
-                            ),
-                            and_(
-                                refinements_table.c.relevant_to.is_not(None),
-                                refinements_table.c.relevant_to >= window_start,
-                            ),
-                        ),
-                        refinements_table.c.relevant_from <= window_end,
-                    ),
-                )
+                .where(refinements_table.c.content_kind == "event", in_window)
             )
             if city_id is not None:
                 query = query.where(refinements_table.c.city_id == city_id)
@@ -786,12 +786,14 @@ class DatabaseStore:
         min_score: float = 0.0,
         text_query: str = "",
         city_id: str | None = None,
-        limit: int = 200,
+        limit: int | None = 200,
         scan_limit: int = _MAX_RELEVANT_SCAN,
+        include_open_schedules: bool = False,
     ) -> list[EventQueryResult]:
         categories = [category for category in categories or [] if category]
-        limit = max(1, min(limit, 500))
-        scan_limit = max(limit, min(scan_limit, _MAX_RELEVANT_SCAN))
+        if limit is not None:
+            limit = max(1, min(limit, 500))
+        scan_limit = max(limit or 1, min(scan_limit, _MAX_RELEVANT_SCAN))
         min_score = max(0.0, min(float(min_score), 1.0))
         query = text_query.strip().casefold()
         results: list[EventQueryResult] = []
@@ -801,6 +803,7 @@ class DatabaseStore:
                 window_end=window_end,
                 city_id=city_id,
                 scan_limit=scan_limit,
+                include_open_schedules=include_open_schedules,
             )
         ) as rows:
             for record, refinement in rows:
@@ -820,7 +823,7 @@ class DatabaseStore:
                 ):
                     continue
                 results.append(EventQueryResult(record=record, refinement=refinement, score=score))
-                if len(results) >= limit:
+                if limit is not None and len(results) >= limit:
                     break
         return results
 

@@ -8,13 +8,14 @@ from pino_core.cities import City, resolve_city
 from pino_core.config import PinoConfig
 from pino_core.dates import DEFAULT_SOURCE_TIMEZONE
 from pino_core.models import Record, Refinement
-from pino_core.schedules import compile_weekly_pattern, expand_schedule
+from pino_core.schedules import ProjectedOccurrence, compile_weekly_pattern, expand_schedule
 from pino_core.storage import EventQueryResult
 from pino_web.repositories.events import EventRepository
 from pino_web.schemas import EventDetail, EventItem, EventListResponse
 
 MAX_QUERY_DAYS = 370
 DEFAULT_EVENT_LIMIT = 300
+MONTHLY_LISTING_DAYS = 30
 
 
 @dataclass(frozen=True)
@@ -26,6 +27,15 @@ class EventFilters:
     query: str = ""
     limit: int = DEFAULT_EVENT_LIMIT
     city: str | None = None
+
+
+@dataclass(frozen=True)
+class MonthlyEvent:
+    refinement_id: str
+    title: str
+    location: str | None
+    next_date: date
+    occurrences: tuple[ProjectedOccurrence, ...]
 
 
 class EventQueryError(ValueError):
@@ -132,6 +142,68 @@ class EventService:
             categories=known_categories,
             events=events[: filters.limit],
         )
+
+    def list_monthly_events(self, city: City, *, now: datetime | None = None) -> list[MonthlyEvent]:
+        city_timezone = _city_timezone(city)
+        if now is None:
+            now = datetime.now(timezone.utc)
+        elif now.tzinfo is None:
+            raise ValueError("now must be timezone-aware")
+        window_start = now.astimezone(timezone.utc)
+        first_date = now.astimezone(city_timezone).date()
+        window_end = datetime.combine(
+            first_date + timedelta(days=MONTHLY_LISTING_DAYS), time.min, tzinfo=city_timezone
+        ).astimezone(timezone.utc) - timedelta(microseconds=1)
+
+        results = self.repository.query_monthly_events(
+            city_id=city.id,
+            window_start=window_start,
+            window_end=window_end,
+        )
+        events = []
+        for result in results:
+            refinement = result.refinement
+            if refinement.schedule is None:
+                if refinement.relevant_from is None:
+                    continue
+                # The daily browser splits this interval by day. Keep its actual
+                # bounds here without inferring opening hours or separate sessions.
+                occurrences = (
+                    ProjectedOccurrence(
+                        refinement.id, refinement.relevant_from, refinement.relevant_to
+                    ),
+                )
+            else:
+                occurrences = tuple(
+                    sorted(
+                        expand_schedule(
+                            refinement.schedule,
+                            window_start=window_start,
+                            window_end=window_end,
+                            key_prefix=refinement.id,
+                        ),
+                        key=lambda occurrence: occurrence.starts_at.astimezone(timezone.utc),
+                    )
+                )
+                if not occurrences:
+                    continue
+            next_start = max(window_start, occurrences[0].starts_at.astimezone(timezone.utc))
+            events.append(
+                MonthlyEvent(
+                    refinement_id=refinement.id,
+                    title=_event_title(result.record, refinement),
+                    location=refinement.location,
+                    next_date=next_start.astimezone(city_timezone).date(),
+                    occurrences=occurrences,
+                )
+            )
+        events.sort(
+            key=lambda event: (
+                max(window_start, event.occurrences[0].starts_at.astimezone(timezone.utc)),
+                event.refinement_id,
+            )
+        )
+        return events
 
 
 def _selected_city(value: str | None) -> City | None:

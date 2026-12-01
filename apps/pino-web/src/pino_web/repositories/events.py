@@ -33,3 +33,14 @@ class EventRepository:
             city_id=city_id,
             limit=limit,
         )
+
+    def query_monthly_events(
+        self, *, city_id: str, window_start: datetime, window_end: datetime
+    ) -> list[EventQueryResult]:
+        return self.store.query_events(
+            city_id=city_id,
+            window_start=window_start,
+            window_end=window_end,
+            limit=None,
+            include_open_schedules=True,
+        )
