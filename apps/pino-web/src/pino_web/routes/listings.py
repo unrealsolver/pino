@@ -65,7 +65,9 @@ templates = Environment(loader=PackageLoader("pino_web"), autoescape=select_auto
 def discovery_entry(request: Request) -> RedirectResponse:
     language = "en" if request.url.path == "/en" else "lt"
     destination = f"/{language}/vilnius"
-    if language == "lt" and LEGACY_FILTER_KEYS.intersection(request.query_params):
+    if request.url.path == "/" or (
+        language == "lt" and LEGACY_FILTER_KEYS.intersection(request.query_params)
+    ):
         destination = "/vilnius"
     query = request.url.query
     return RedirectResponse(f"{destination}?{query}" if query else destination)

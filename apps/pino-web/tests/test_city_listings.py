@@ -54,6 +54,7 @@ def test_published_city_listings_render_localized_html_and_group_occurrences(
             page = BeautifulSoup(response.text, "html.parser")
             assert page.html["lang"] == language
             assert page.h1.get_text() == heading
+            assert page.select_one('a[href="/vilnius"]') is not None
             assert page.select_one("link[rel=canonical]")["href"] == (
                 f"https://pino.based.lt/{language}/vilnius"
             )
@@ -90,7 +91,8 @@ def test_city_entry_redirects_and_sitemap(tmp_path: Path) -> None:
     store = SQLiteStore(tmp_path / "pino.sqlite")
     with TestClient(create_app(config=PinoConfig(), store=store)) as client:
         for path, target in [
-            ("/", "/lt/vilnius"),
+            ("/", "/vilnius"),
+            ("/?utm_source=share", "/vilnius?utm_source=share"),
             ("/lt?utm_source=share", "/lt/vilnius?utm_source=share"),
             ("/en", "/en/vilnius"),
             ("/?category=music&category=art", "/vilnius?category=music&category=art"),
@@ -144,6 +146,7 @@ def test_public_detail_renders_past_schedule_and_poster(tmp_path: Path) -> None:
         assert response.status_code == 200
         page = BeautifulSoup(response.text, "html.parser")
         assert page.h1.get_text() == "Exhibition"
+        assert page.select_one('a[href="/vilnius"]').get_text() == "Browse all events"
         assert "Saturday · 12:00–16:00" in page.get_text()
         assert "2025-01-31" in page.get_text()
         assert page.select_one("link[rel=canonical]")["href"] == (

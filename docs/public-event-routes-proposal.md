@@ -10,7 +10,7 @@ Use **city listings** in project discussions and **Events in Vilnius** or **Reng
 
 | Pattern | Example | Purpose and timing |
 | --- | --- | --- |
-| `/` | `/` | Temporarily redirect to the Lithuanian Vilnius listing. |
+| `/` | `/` | Temporarily redirect to the primary React browser at `/vilnius`, carrying the query through. |
 | `/{language}` | `/lt`, `/en` | Temporarily redirect to Vilnius in that language. Revisit the city chooser when more cities are published. |
 | `/{language}/{city}` | `/lt/vilnius`, `/en/vilnius` | First slice. Upcoming city listings with chronological sections, including both weekends and the weekdays between them. |
 | `/{language}/event/{title-slug}-{short-id}` | `/en/event/open-synth-jam-k7m4q9`, `/lt/event/open-synth-jam-k7m4q9` | Later. A localized detail page using the previously accepted single-segment event key. Keep the slug and ID shared across languages and stable through corrections. |
@@ -41,7 +41,7 @@ A published city with temporarily empty listings can still show the requested da
 
 | Pattern | Current role | Proposed handling |
 | --- | --- | --- |
-| `/`, `/lt` | SPA entry paths that send readers to `/vilnius` | Proposed public entry behavior above. Preserve existing requests with browser filters by sending them to the SPA with the query intact. |
+| `/`, `/lt` | Home and Lithuanian entry points | Home opens `/vilnius`. The Lithuanian entry opens `/lt/vilnius` and sends legacy browser filters to `/vilnius`. Both preserve the query. |
 | `/event/` | Legacy SPA browser entry | Continue to send readers to `/vilnius`, preserving filters. |
 | `/vilnius` | SPA city browser | Keep it as the interactive Vilnius route and link to it from the public listing. |
 | `/lt/vilnius` | Former country-qualified alias for the SPA city browser | Render the Lithuanian public listing. Requests containing an existing browser filter receive a temporary redirect to `/vilnius` with the entire query intact. |
