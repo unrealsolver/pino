@@ -1,0 +1,25 @@
+docs/public-event-routes-proposal.md
+  s_28a646b9282ea6::t_f797ed0b0a04d9 13,44
+apps/pino-web/src/pino_web/routes/listings.py
+  s_28a646b9282ea6::t_60ff5fa403eda6 68-70
+apps/pino-web/src/pino_web/templates/event_detail.html
+  s_28a646b9282ea6::t_3bbba62c3cdf9c 25-27
+apps/pino-web/tests/test_city_listings.py
+  s_28a646b9282ea6::t_bc1355295458be 57,94-95,149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7ada31734b7d544853c7b06da2d2b32358ac8979",
+  "prompts": {},
+  "sessions": {
+    "s_28a646b9282ea6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18424-a2cb-79f0-b786-563e42522406",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
