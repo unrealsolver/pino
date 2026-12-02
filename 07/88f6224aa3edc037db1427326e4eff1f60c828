@@ -1,0 +1,33 @@
+apps/pino-web/src/pino_web/routes/listings.py
+  s_28a646b9282ea6::t_65ece34d6c1b03 7,11,62-133,197-212
+apps/pino-web/src/pino_web/templates/event_detail.html
+  s_28a646b9282ea6::t_1bb649a77bc3c5 1-66
+apps/pino-web/src/pino_web/templates/sitemap.xml
+  s_28a646b9282ea6::t_05d183041be496 1-6
+apps/pino-web/tests/test_city_listings.py
+  s_28a646b9282ea6::t_45b8ddf521cd02 6,13,73-75,87-161
+docs/public-event-routes-proposal.md
+  s_28a646b9282ea6::t_4ed36afa239598 3,13-14,18-20,49,60-61
+docs/refinements.md
+  s_28a646b9282ea6::t_d1b6beb21efa6d 73-76,97-176
+docs/web-routing-plan.md
+  s_28a646b9282ea6::t_2f575102462128 61-63,74-76,214,216
+web/vite.config.ts
+  s_28a646b9282ea6::t_2d9cefd865652c 11-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0788f6224aa3edc037db1427326e4eff1f60c828",
+  "prompts": {},
+  "sessions": {
+    "s_28a646b9282ea6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18424-a2cb-79f0-b786-563e42522406",
+        "model": "unknown"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
