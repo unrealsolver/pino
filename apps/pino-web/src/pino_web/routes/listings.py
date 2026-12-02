@@ -4,11 +4,11 @@ from collections.abc import Callable
 from datetime import date, datetime, time, timedelta
 from itertools import groupby
 from typing import Annotated
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from jinja2 import Environment, PackageLoader, select_autoescape
 from pino_core.cities import resolve_city
 from pino_core.schedules import ProjectedOccurrence
@@ -57,6 +57,78 @@ EDITIONS = {
 
 router = APIRouter()
 templates = Environment(loader=PackageLoader("pino_web"), autoescape=select_autoescape())
+
+
+@router.get("/", include_in_schema=False)
+@router.get("/lt", include_in_schema=False)
+@router.get("/en", include_in_schema=False)
+def discovery_entry(request: Request) -> RedirectResponse:
+    language = "en" if request.url.path == "/en" else "lt"
+    destination = f"/{language}/vilnius"
+    if language == "lt" and LEGACY_FILTER_KEYS.intersection(request.query_params):
+        destination = "/vilnius"
+    query = request.url.query
+    return RedirectResponse(f"{destination}?{query}" if query else destination)
+
+
+@router.get("/robots.txt", response_class=PlainTextResponse, include_in_schema=False)
+def robots() -> str:
+    return f"Sitemap: {PUBLIC_ORIGIN}/sitemap.xml\n"
+
+
+@router.get("/sitemap.xml", include_in_schema=False)
+def sitemap() -> Response:
+    return Response(
+        templates.get_template("sitemap.xml").render(
+            urls=[f"{PUBLIC_ORIGIN}/{language}/vilnius" for language in EDITIONS]
+        ),
+        media_type="application/xml",
+    )
+
+
+@router.get("/event/{refinement_id}", response_class=HTMLResponse, include_in_schema=False)
+def event_page(
+    refinement_id: str, service: Annotated[EventService, Depends(get_event_service)]
+) -> HTMLResponse:
+    event = service.get_event(refinement_id)
+    if event is None:
+        return HTMLResponse(
+            templates.get_template("event_detail.html").render(event=None), status_code=404
+        )
+
+    canonical = f"{PUBLIC_ORIGIN}/event/{quote(event.refinement_id, safe='')}"
+    poster = next((image for image in event.images if _public_link(image, local=True)), None)
+    city_timezone = ZoneInfo(event.timezone)
+    explicit_dates = []
+    if event.schedule and event.schedule["kind"] == "occurrences":
+        for item in sorted(event.schedule["occurrences"], key=lambda item: item["start"]):
+            start = datetime.fromisoformat(item["start"]).replace(tzinfo=city_timezone)
+            end = item["end"]
+            stop = datetime.fromisoformat(end).replace(tzinfo=city_timezone) if end else None
+            explicit_dates.append(
+                _format_occurrence(ProjectedOccurrence("", start, stop), city_timezone, _event_date)
+            )
+    period = ""
+    if event.relevant_from and not event.schedule:
+        period = _format_occurrence(
+            ProjectedOccurrence("", event.relevant_from, event.relevant_to),
+            city_timezone,
+            _event_date,
+        )
+    description = " ".join((event.text or event.summary or event.title).split())
+    return HTMLResponse(
+        templates.get_template("event_detail.html").render(
+            event=event,
+            canonical=canonical,
+            poster=poster,
+            poster_url=f"{PUBLIC_ORIGIN}{poster}" if poster and poster.startswith("/") else poster,
+            source_url=event.url if event.url and _public_link(event.url) else None,
+            description=description,
+            explicit_dates=explicit_dates,
+            period=period,
+        ),
+        headers={"Content-Language": "en"},
+    )
 
 
 @router.get("/{language}/vilnius", response_class=HTMLResponse, include_in_schema=False)
@@ -120,6 +192,22 @@ def _day_link(day: date, city_timezone: ZoneInfo) -> str:
     day_end = datetime.combine(day, time(23, 59, 59, 999000), tzinfo=city_timezone)
     params = urlencode({"date_from": day.isoformat(), "date_to": day_end.isoformat()})
     return f"/vilnius?{params}"
+
+
+def _event_date(day: date) -> str:
+    return f"{day.day} {EDITIONS['en']['months'][day.month - 1]} {day.year}"
+
+
+def _public_link(url: str, *, local: bool = False) -> bool:
+    if url != url.strip() or "\\" in url or any(ord(char) < 32 for char in url):
+        return False
+    if local and url.startswith("/") and not url.startswith("//"):
+        return True
+    try:
+        parsed = urlsplit(url)
+        return parsed.scheme in {"http", "https"} and bool(parsed.hostname) and not parsed.username
+    except ValueError:
+        return False
 
 
 def _format_occurrence(

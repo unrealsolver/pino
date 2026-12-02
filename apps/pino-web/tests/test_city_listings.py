@@ -3,13 +3,14 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
+from xml.etree import ElementTree
 
 import pytest
 from bs4 import BeautifulSoup
 from fastapi.testclient import TestClient
 
 from pino_core.config import PinoConfig
-from pino_core.models import Record, Refinement
+from pino_core.models import Record, RecordImage, Refinement
 from pino_core.storage import SQLiteStore
 from pino_web.app import create_app
 
@@ -69,6 +70,9 @@ def test_published_city_listings_render_localized_html_and_group_occurrences(
                 "date_to": ["2026-10-25T23:59:59.999000+02:00"],
             }
         assert client.get("/fr/vilnius").status_code == 404
+        detail = client.get(f"/event/{event.id}")
+        assert detail.status_code == 200
+        assert "7 November 2026" in detail.text
 
 
 def test_legacy_filtered_lithuanian_city_links_redirect_to_browser(tmp_path: Path) -> None:
@@ -80,3 +84,78 @@ def test_legacy_filtered_lithuanian_city_links_redirect_to_browser(tmp_path: Pat
         assert redirect.headers["location"] == f"/vilnius?{query}"
         assert client.get("/lt/vilnius?utm_source=share").status_code == 200
         assert client.get(f"/en/vilnius?{query}", follow_redirects=False).status_code == 200
+
+
+def test_city_entry_redirects_and_sitemap(tmp_path: Path) -> None:
+    store = SQLiteStore(tmp_path / "pino.sqlite")
+    with TestClient(create_app(config=PinoConfig(), store=store)) as client:
+        for path, target in [
+            ("/", "/lt/vilnius"),
+            ("/lt?utm_source=share", "/lt/vilnius?utm_source=share"),
+            ("/en", "/en/vilnius"),
+            ("/?category=music&category=art", "/vilnius?category=music&category=art"),
+        ]:
+            response = client.get(path, follow_redirects=False)
+            assert response.status_code == 307
+            assert response.headers["location"] == target
+
+        sitemap = client.get("/sitemap.xml")
+        assert sitemap.headers["content-type"] == "application/xml"
+        assert [node.text for node in ElementTree.fromstring(sitemap.content).findall(".//{*}loc")] == [
+            "https://pino.based.lt/lt/vilnius",
+            "https://pino.based.lt/en/vilnius",
+        ]
+        assert "Sitemap: https://pino.based.lt/sitemap.xml" in client.get("/robots.txt").text
+
+
+def test_public_detail_renders_past_schedule_and_poster(tmp_path: Path) -> None:
+    store = SQLiteStore(tmp_path / "pino.sqlite")
+    store.init_schema()
+    poster = "a" * 64 + ".webp"
+    record = store.add_record(
+        Record(
+            kind="event",
+            title="Exhibition",
+            text="<script>original listing</script>",
+            source="museum",
+            url="javascript:alert(1)",
+            images=[RecordImage(path=poster, source_url="https://example.com/cover.jpg")],
+        )
+    ).record
+    event = Refinement(
+        record_id=record.id,
+        content_kind="event",
+        location="Gallery",
+        schedule={
+            "version": 1,
+            "timezone": "Europe/Vilnius",
+            "kind": "recurrence",
+            "frequency": "weekly",
+            "from": "2025-01-01",
+            "until": "2025-01-31",
+            "rules": [{"weekdays": ["saturday"], "start": "12:00", "end": "16:00"}],
+        },
+        refiner="test",
+    )
+    store.replace_refinements(record.id, [event])
+
+    with TestClient(create_app(config=PinoConfig(), store=store)) as client:
+        response = client.get(f"/event/{event.id}", headers={"host": "other.example"})
+        assert response.status_code == 200
+        page = BeautifulSoup(response.text, "html.parser")
+        assert page.h1.get_text() == "Exhibition"
+        assert "Saturday · 12:00–16:00" in page.get_text()
+        assert "2025-01-31" in page.get_text()
+        assert page.select_one("link[rel=canonical]")["href"] == (
+            f"https://pino.based.lt/event/{event.id}"
+        )
+        assert page.img["src"] == f"/media/{poster}"
+        assert page.select_one('meta[property="og:image"]')["content"] == (
+            f"https://pino.based.lt/media/{poster}"
+        )
+        assert page.select_one("p.original").get_text() == record.text
+        assert page.find("script") is None
+        assert "javascript:" not in response.text
+        missing = client.get("/event/unknown")
+        assert missing.status_code == 404
+        assert "Event not found" in missing.text

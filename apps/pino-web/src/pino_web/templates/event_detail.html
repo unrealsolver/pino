@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ event.title if event else "Event not found" }} · Pino</title>
+  {% if event %}
+  <link rel="canonical" href="{{ canonical }}">
+  <meta name="description" content="{{ description|truncate(160, leeway=0) }}">
+  <meta property="og:url" content="{{ canonical }}">
+  <meta property="og:title" content="{{ event.title }}">
+  {% if poster_url %}
+  <meta property="og:image" content="{{ poster_url }}">
+  {% endif %}
+  {% endif %}
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; color: #24211e; background: #fffdfa }
+    body { max-width: 46rem; margin: auto; padding: 1.5rem 1rem; line-height: 1.5 }
+    a { color: #724300 }
+    img { display: block; max-width: 100%; max-height: 36rem; object-fit: contain; border-radius: .5rem }
+    .original { white-space: pre-wrap; overflow-wrap: anywhere }
+  </style>
+</head>
+<body>
+  <header><a href="/en/vilnius">Events in Vilnius</a></header>
+  <main>
+    {% if event %}
+    <h1>{{ event.title }}</h1>
+    {% if event.location %}<p>{{ event.location }}</p>{% endif %}
+    {% if poster %}<img src="{{ poster }}" alt="Poster for {{ event.title }}">{% endif %}
+    {% if explicit_dates or period or event.schedule %}
+    <section>
+      <h2>Schedule</h2>
+      {% if explicit_dates %}
+      <ul>{% for date in explicit_dates %}<li>{{ date }}</li>{% endfor %}</ul>
+      {% elif event.schedule and event.schedule.kind == "recurrence" %}
+      {% if event.schedule.from or event.schedule.until %}
+      <p>
+        {% if event.schedule.from %}From <time>{{ event.schedule.from }}</time>{% endif %}
+        {% if event.schedule.until %} through <time>{{ event.schedule.until }}</time>{% endif %}
+      </p>
+      {% endif %}
+      <ul>
+        {% for rule in event.schedule.rules %}
+        <li>{{ rule.weekdays|map('capitalize')|join(', ') }} · {{ rule.start }}{% if rule.end %}–{{ rule.end }}{% endif %}</li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p>{{ period }}</p>
+      {% endif %}
+      <p>{{ event.timezone }}</p>
+    </section>
+    {% endif %}
+    {% if event.text and event.text != event.title %}
+    <section>
+      <h2>Original listing</h2>
+      <p class="original">{{ event.text }}</p>
+    </section>
+    {% endif %}
+    <p>{% if source_url %}<a href="{{ source_url }}">Original source</a> · {% endif %}{{ event.source }}</p>
+    {% else %}
+    <h1>Event not found</h1>
+    {% endif %}
+  </main>
+</body>
+</html>

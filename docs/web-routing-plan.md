@@ -58,6 +58,9 @@ event. Refinement-based links can therefore return 404 after replacement.
 
 ### Later durability work
 
+Re-refinement and its identity migration are deferred for the current iteration.
+Use the existing refinement UUID for event links and the first public detail pages.
+
 Introduce a durable public event entity, with a generated opaque ID and a separate
 association to source records/current refinements. That ID would replace the
 refinement ID in public links.
@@ -68,12 +71,9 @@ do not derive public IDs from mutable titles, dates, location, or item positions
 Cross-source duplicates may initially have separate public IDs. Later consolidation
 must preserve old URLs through aliases, not replace IDs silently.
 
-Before schema implementation, define fixtures and reconciliation rules for one-to-one
-updates, reordered multi-event posts, splits, merges, removals, and source edits.
-An ambiguous match must not silently attach an old URL to a different event. Record
-an unresolved association for review; retain the previous published representation
-until explicitly superseded or withdrawn. This publication-state policy needs a
-concrete storage/API design before promising durable public links.
+Review the [re-refinement rules and acceptance fixtures](refinements.md#durable-event-identity-and-re-refinement)
+before implementing the schema. Ambiguous candidates stay available for approval
+while the previous published revision remains visible.
 
 Add a manually maintained city registry (`country_code`, `city_slug`, IANA `timezone`).
 Initially use `lt/vilnius`; country is not UI language. Geographic scope is coarse and
@@ -211,9 +211,9 @@ records the conditions under which that order makes sense.
 | 3c | HTTP routing integration; optional IP matching | 3b + infrastructure routing contract | HTTP redirects/404s, query preservation, inference fallback |
 | Poster preview (accepted) | Open the existing event image over the list | Event image in the list | Mobile zoom, visible close, Escape, focus and scroll restoration, no detail request |
 | 2a | Identity reconciliation specification + fixtures | Identity policy decisions | Reordering/split/merge/removal behavior reviewed |
-| 2b | Durable event identity and migration | 2a | Migration and reprocessing invariants |
+| 2b (deferred, also called step 4b) | Durable event identity and migration | 2a | Migration and reprocessing invariants |
 | 4 | Standalone detail API + client page | Current refinement IDs for the first version; 2b for durable links | Direct/past/unlisted event access, true not-found state |
-| 5a | Python public event HTML experiment + metadata | 2b + detail service from 4 | No-JS event HTML, status codes, fresh content, template packaging |
+| 5a | Python public event HTML experiment + metadata | Detail service from 4, using current refinement UUIDs | No-JS event HTML, status codes, fresh content, template packaging |
 | 5b | Bounded public city HTML and SPA handoff | 3b + 5a experiment review | No duplicate content, crawlable links, deployment acceptance |
 | 6 | Browsing restoration after detail navigation | 4 | Realistic mobile/keyboard/history verification |
 

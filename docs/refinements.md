@@ -70,11 +70,10 @@ refinements
   debug (optional)
 ```
 
-The stable identity is `(record_id, item_index)`. Most records produce one row
-with `item_index = 0`. A message containing several events produces one row per
-event. This avoids a separate `refined_items` table and avoids storing an
-`is_multi_event` flag: multiple events are derived by counting refinement rows
-for the same record.
+`(record_id, item_index)` locates an item within the current extraction. Most
+records produce one row with `item_index = 0`. A message containing several events
+produces one row per event. Public links need the durable identity described below
+because a fresh extraction can change item positions.
 
 Keep `content_kind` intentionally small:
 
@@ -94,6 +93,86 @@ logic should not depend on ad hoc debug flags.
 Do not store `location_scopes` in refinements. Geographic scope should be
 derived from source metadata when possible. Add item-specific scope storage
 only after real examples prove that source-level scope is insufficient.
+
+## Durable event identity and re-refinement
+
+**Drafted 2026-12-02 for step 4a. Deferred for the current iteration.** Keep the
+first successful refinement and use its UUID for event links. The rules below
+are a reference for when Pino needs to revise published events. The
+[routing plan](web-routing-plan.md#proposal-a-public-identity-and-city-data)
+records the current detail URL and the later readable URL format.
+
+### Identity and storage
+
+Keep a public event ID separate from its current refinement revision. Associate
+the public event with its source record and the refinement readers see. Seed
+each existing event with its current refinement UUID as the public ID so
+`/event/{uuid}` stays valid. Assign new events an opaque ID and keep that ID across
+approved revisions. Keep occurrence dates under the parent event. Backfill must
+be repeatable on SQLite and PostgreSQL, including for past events, and existing
+detail lookups must work during the transition. A later readable slug can use
+the same identity through a stable URL mapping.
+
+Store a re-refinement attempt separately from the active rows. Give a valid
+candidate awaiting a decision the status `needs_approval` and retain its proposed
+batch. Use `failed` with a reason when extraction or validation fails. Normal
+first-time refinement keeps its existing ignore behavior for expected rejection
+reasons. The current batch command selects unrefined records and skips already
+refined ones. A future explicit re-refinement command should use the attempt
+workflow.
+
+### First matching rule
+
+Compare candidates within the same stored source record. Automatically preserve
+an ID when a published event and a candidate form a unique one-to-one match on
+their normalized summary, venue, city, and schedule. Normalize text casing and
+whitespace. Compare the structured schedule with equivalent ordering of explicit
+dates and weekly rules, including timezone, bounds, and times. For legacy events
+with no structured schedule, compare the stored time bounds. Require usable
+summary and timing evidence. Category scores, item position, and refiner
+metadata can change without affecting the match. If each old event has exactly
+one match and each candidate matches exactly one old event, publish the batch
+with the matched IDs. This intentionally leaves substantive title rewrites,
+venue changes, and reschedules for review until Pino has reliable evidence to
+automate them.
+
+When a match is uncertain or the event count changes, keep the current
+publication and record the proposed batch for approval. The reviewer can map
+a candidate to an existing event, publish it under a new ID, explicitly withdraw
+an old event, or reject the batch. A split or merge needs an explicit choice
+about which, if any, old ID continues. A failed retry leaves the last successful
+publication in place. If there is no previous publication, there is nothing to
+expose. A confirmed withdrawal retires the chosen ID permanently. An ended
+event keeps its page and ID.
+
+Handle approval and publication in one transaction. Check that the source
+version and active refinement revisions still match those used to produce the
+candidate before applying it. If another attempt published first, require a
+fresh comparison. Update the active refinements, schedule indexes, public ID
+associations, and attempt outcome together. The existing capture path deduplicates
+on the stored fingerprint and generally keeps the original title and text.
+Capturing edited source content is separate work. When an edited snapshot is
+available, use the same matching and review rules against that snapshot.
+
+### Acceptance fixtures
+
+In the fixtures, A and B are published events. A′ represents a new extraction
+of A. Test the public detail response as well as which rows become active.
+
+| Published events | New result | Expected publication |
+| --- | --- | --- |
+| A | A′ with casing, whitespace, and category changes | A keeps its ID and uses the new refinement. |
+| A, B | B′, A′ with the same event facts and reversed positions | Both IDs follow their respective events. |
+| A with a recurring schedule | A′ with the same dates or rules in a different order | A keeps its ID. Occurrences resolve under A. |
+| A | A′ with materially rewritten summary, a different venue, or a new date | Needs approval. A remains visible. An approved reschedule keeps A's ID. |
+| A, B with identical match fields | Two indistinguishable candidates | Needs approval. Both original associations remain. |
+| A | B, C extracted from the same post | Needs approval. A remains visible until an explicit mapping or withdrawal. |
+| A, B | One combined candidate | Needs approval. Neither old link silently changes meaning. |
+| A, B | A′ only, or a valid batch yielding no events | Needs approval. An explicit withdrawal removes the selected event from the listings. |
+| A | Extraction or schedule validation fails | Attempt is failed. The old detail URL and published schedule still work. |
+| No event | Valid first extraction or failed extraction | Assign IDs to valid new events. A failed extraction publishes nothing. |
+| A | Two attempts start from A, then one publishes first | The stale attempt cannot overwrite the newer publication on approval. |
+| Existing current and past refinements | Run migration twice | Each existing event keeps one public ID and its existing detail URL resolves. |
 
 ## Query Model
 

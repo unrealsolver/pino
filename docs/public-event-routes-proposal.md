@@ -1,6 +1,6 @@
 # Public event routes and city listings
 
-**Drafted 2026-11-30. City rendering decision accepted 2026-12-01.** Python serves the monthly listing at `/lt/vilnius` and `/en/vilnius` for readers and crawlers alike. The URL selects the language. Each event appears once at its next relevant date, with its remaining dates available from that entry. At `/vilnius`, the React SPA renders individual occurrences and manages its UI language client-side. Entry defaults remain open. See the [multilingual SEO proposal](multilingual-event-seo-proposal.md) and [routing roadmap](web-routing-plan.md).
+**Drafted 2026-11-30. City rendering decision accepted 2026-12-01.** Python serves the monthly listing at `/lt/vilnius` and `/en/vilnius` for readers and crawlers alike. The URL selects the language. Each event appears once at its next relevant date, with its remaining dates available from that entry. At `/vilnius`, the React SPA renders individual occurrences and manages its UI language client-side. See the [multilingual SEO proposal](multilingual-event-seo-proposal.md) and [routing roadmap](web-routing-plan.md).
 
 ## Naming
 
@@ -10,13 +10,14 @@ Use **city listings** in project discussions and **Events in Vilnius** or **Reng
 
 | Pattern | Example | Purpose and timing |
 | --- | --- | --- |
-| `/` | `/` | Entry point. Temporarily redirect to the configured default language entry. Lithuanian is the proposed launch default. |
-| `/{language}` | `/lt`, `/en` | Language entry. With one published city in that language, temporarily redirect to its city page. With multiple, serve a localized city chooser linking to those cities. |
+| `/` | `/` | Temporarily redirect to the Lithuanian Vilnius listing. |
+| `/{language}` | `/lt`, `/en` | Temporarily redirect to Vilnius in that language. Revisit the city chooser when more cities are published. |
 | `/{language}/{city}` | `/lt/vilnius`, `/en/vilnius` | First slice. Upcoming city listings with chronological sections, including both weekends and the weekdays between them. |
 | `/{language}/event/{title-slug}-{short-id}` | `/en/event/open-synth-jam-k7m4q9`, `/lt/event/open-synth-jam-k7m4q9` | Later. A localized detail page using the previously accepted single-segment event key. Keep the slug and ID shared across languages and stable through corrections. |
 | `/event/{title-slug}-{short-id}` | `/event/open-synth-jam-k7m4q9` | Later. Language-neutral share link. Once localized pages exist, the proposed behavior is to redirect temporarily to a published default language so the link can survive changes in language availability. |
-| `/sitemap.xml` | `/sitemap.xml` | Proposed discovery endpoint for published canonical URLs. Start with city listings and add other page types as they launch. |
-| `/robots.txt` | `/robots.txt` | Proposed host-level crawler policy and sitemap location. Review any existing deployment rules before changing this endpoint. |
+| `/event/{refinement_id}` | `/event/{uuid}` | Server-rendered detail on direct visits, using the existing UUID. |
+| `/sitemap.xml` | `/sitemap.xml` | Lists both published city editions. Individual detail pages are linked from the listings. |
+| `/robots.txt` | `/robots.txt` | Advertises the sitemap. |
 
 In the public tree, `lt` means Lithuanian. Geography comes from the registered city slug. For example, `vilnius` maps to internal city ID `lt/vilnius`, where `lt` means Lithuania. The city chooser follows the listings published in that language and could include cities in several countries. Use unique public city slugs and reserve system segments such as `event`. Match public routes explicitly before the SPA fallback.
 
@@ -45,7 +46,7 @@ A published city with temporarily empty listings can still show the requested da
 | `/vilnius` | SPA city browser | Keep it as the interactive Vilnius route and link to it from the public listing. |
 | `/lt/vilnius` | Former country-qualified alias for the SPA city browser | Render the Lithuanian public listing. Requests containing an existing browser filter receive a temporary redirect to `/vilnius` with the entire query intact. |
 | `/vilnius?date_from=…&date_to=…` | Shareable browser filters. The browser also supports `category`, `min_score`, and `q`. | Use these links for browsing a period. Reserve indexable URLs for published listing pages. |
-| `/event/{refinement_id}` | Current SPA detail page. Its link may break on re-refinement. | Use these links in the first city listings. When durable URLs launch, redirect known legacy IDs to their corresponding public event only when the mapping is established. |
+| `/event/{refinement_id}` | Existing event detail URL | Direct visits open the public HTML. Navigation inside the SPA can use the interactive detail view at the same URL. |
 | `/status` | SPA status page | Keep as an operational page. |
 | `/api/events`, `/api/events/{refinement_id}`, `/api/cities`, `/api/stats`, `/api/health` | Backend JSON and health endpoints | Retain the current contracts. Public HTML uses the same event and schedule logic. |
 | `/assets/{path}`, `/media/{path}` | Static frontend files and event media under the configured media prefix | Keep the existing asset and media routing. |
@@ -56,6 +57,5 @@ Reuse the existing public ID for a clear match on re-refinement. The usual case 
 
 ## Decisions for review
 
-1. **Root default.** Prefer a predictable launch default of Lithuanian. A city and language chooser at `/` is an alternative if English-speaking or multi-city traffic merits an extra choice before the listings.
-2. **Language entry with several cities.** Prefer showing all cities available in that language. A configured default city with a prominent city switch is an alternative if most people using that language are looking for one city.
-3. **Geographic entry.** Consider an explicit country route only when browsing by country becomes useful. Keep country and language independently selectable if that route is introduced.
+1. **Language entry with several cities.** Prefer showing all cities available in that language. A configured default city with a prominent city switch is an alternative if most people using that language are looking for one city.
+2. **Geographic entry.** Consider an explicit country route only when browsing by country becomes useful. Keep country and language independently selectable if that route is introduced.
