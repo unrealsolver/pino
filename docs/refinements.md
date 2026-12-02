@@ -333,6 +333,27 @@ produce an occurrence when probed on every tagged date.
 Keep extraction separate from personalized ranking. A user's current goals
 must not be embedded into reusable refinement rows.
 
+The refiner writes concise summaries in plain English and preserves proper
+names. Keep the captured title and text in their original language. Localized
+display text belongs in a separate downstream translation step.
+
+## Schedule evaluation log
+
+Exact schedule matches on the [100-item Afisha Vilnius corpus](../packages/pino-core/tests/integration/golden/afisha_vilnius).
+Dates are UTC. The reviewed fixture set and model differ between the runs.
+
+| Date | Model and prompt | Explicit occurrences | Weekly recurrence | Null schedule | Overall | Excluded |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 2026-09-02 | MiniMax M3 | 73/79 | 3/5 | 3/6 | 79/90 | 10 |
+| 2026-12-02 | GPT-OSS 20B, plain-English summary prompt | 78/79 | 2/5 | 2/3 | 82/87 | 13 |
+
+The December occurrence miss was [fixture 040](../packages/pino-core/tests/integration/golden/afisha_vilnius/040.yaml).
+The language club announcement lists four sessions on 5, 12, 19, and 26 June
+from 18:00 to 19:00. The model represented the same dates and times as a bounded
+Friday recurrence. The fixture expects four explicit occurrences because the
+announcement lists the dates without stating a weekly pattern.
+The December prompt was accepted. Fixture 040 remains an exact-score miss.
+
 ## Taxonomy
 
 Treat taxonomy as a versioned, additive projection rather than a permanent

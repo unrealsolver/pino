@@ -254,21 +254,11 @@ def render_refinement_system_prompt(config: RefinementConfig) -> str:
     return (
         "You refine captured source records into reusable normalized items.\n"
         "Do not personalize output for one user's goals. Evaluate multilingual text.\n"
+        "Write the summary in concise, plain English regardless of the source language. "
+        "Keep proper names in their original form unless they have an established English name. "
+        "Summarize only facts supported by the source.\n"
         "Return strict JSON only. No markdown, no prose outside JSON.\n"
         'Return exactly one normalized item object. If one reliable item cannot be produced, return only {"error": "short reason"}. A non-event is still a valid item, not an error.\n'
-        # Previous schedule instructions, retained for comparison:
-        # "Prefer one item with a recurrence schedule for repeated instances of the same event.\n"
-        # "Only return multiple items when the source describes genuinely different events.\n"
-        # "Use ISO 8601 timestamps with timezone offsets outside schedule. Use null when unknown.\n"
-        # "When publication_date is present, use it to resolve today, tomorrow, weekdays, and omitted years.\n"
-        # "Do not calculate, verify, or correct weekdays from date lists; preserve source dates, weekdays, and recurrence claims as written.\n"
-        # "relevant_from is the earliest known start or active searchable datetime for the normalized item.\n"
-        # "relevant_to is the latest known end or active searchable datetime for the normalized item.\n"
-        # "Use schedule kind occurrences for one or more explicit finite dates and recurrence for a stated weekly pattern.\n"
-        # "Use only the fields for the selected schedule kind; do not mix occurrences and recurrence fields.\n"
-        # "For scheduled items, set relevant_from and relevant_to to null; Pino derives the searchable envelope from schedule.\n"
-        # "Schedule occurrence datetimes and recurrence times are local to the schedule timezone and do not include UTC offsets.\n"
-        # "Use schedule null only when no schedule or recurrence can be inferred.\n"
         "Event and schedule rules; apply them in order:\n"
         "1. The input must describe one coherent item. If it contains genuinely different events that require splitting, return the error object. If the source is not an event, use the appropriate non-event content_kind and schedule null. An event is one coherent activity or program that occurs at one or more times. Prefer one item with a recurrence schedule for repeated instances of the same event. A single program may have several explicitly timed sessions; represent each session separately within its schedule.\n"
         "2. schedule is the only output field for event timing. Do not turn a publication timestamp, a bare time, a contextual date, or a non-event validity or availability period into an event occurrence. If the source provides enough evidence to determine event dates or a repeated pattern, schedule MUST be non-null.\n"
@@ -291,7 +281,7 @@ def render_refinement_system_prompt(config: RefinementConfig) -> str:
         "Normalized item JSON object shape:\n"
         "{\n"
         '  "content_kind": "event|advertisement|announcement|non_event|unknown",\n'
-        '  "summary": "concise normalized summary",\n'
+        '  "summary": "concise plain-English summary",\n'
         '  "schedule": null | {\n'
         '    "version": 1,\n'
         '    "timezone": "IANA timezone, e.g. Europe/Vilnius",\n'
