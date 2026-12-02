@@ -257,6 +257,9 @@ def render_refinement_system_prompt(config: RefinementConfig) -> str:
         "Write the summary in concise, plain English regardless of the source language. "
         "Keep proper names in their original form unless they have an established English name. "
         "Summarize only facts supported by the source.\n"
+        "For events, write a short_title of two or three words suitable for a readable URL slug. "
+        "Use the most distinctive name or activity. Omit dates and promotional wording. "
+        "For other items, use null.\n"
         "Return strict JSON only. No markdown, no prose outside JSON.\n"
         'Return exactly one normalized item object. If one reliable item cannot be produced, return only {"error": "short reason"}. A non-event is still a valid item, not an error.\n'
         "Event and schedule rules; apply them in order:\n"
@@ -282,6 +285,7 @@ def render_refinement_system_prompt(config: RefinementConfig) -> str:
         "{\n"
         '  "content_kind": "event|advertisement|announcement|non_event|unknown",\n'
         '  "summary": "concise plain-English summary",\n'
+        '  "short_title": "two or three words, or null",\n'
         '  "schedule": null | {\n'
         '    "version": 1,\n'
         '    "timezone": "IANA timezone, e.g. Europe/Vilnius",\n'

@@ -340,12 +340,15 @@ display text belongs in a separate downstream translation step.
 ## Schedule evaluation log
 
 Exact schedule matches on the [100-item Afisha Vilnius corpus](../packages/pino-core/tests/integration/golden/afisha_vilnius).
-Dates are UTC. The reviewed fixture set and model differ between the runs.
+Dates are UTC. September and December used different models and reviewed fixture
+sets. Approximate wall times use the run directory timestamp and the final
+report's modification time. Request time is the sum of individual model calls.
 
-| Date | Model and prompt | Explicit occurrences | Weekly recurrence | Null schedule | Overall | Excluded |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| 2026-09-02 | MiniMax M3 | 73/79 | 3/5 | 3/6 | 79/90 | 10 |
-| 2026-12-02 | GPT-OSS 20B, plain-English summary prompt | 78/79 | 2/5 | 2/3 | 82/87 | 13 |
+| Date | Model and prompt | Explicit occurrences | Weekly recurrence | Null schedule | Overall | Excluded | Wall time | Request time |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2026-09-02 | MiniMax M3 | 73/79 | 3/5 | 3/6 | 79/90 | 10 | ≈678.7 s | 678.3 s |
+| 2026-12-02 | GPT-OSS 20B, plain-English summary prompt | 78/79 | 2/5 | 2/3 | 82/87 | 13 | ≈232.8 s | 232.4 s |
+| 2026-12-02 | GPT-OSS 20B, same prompt with experimental short title | 78/79 | 2/5 | 2/3 | 82/87 | 13 | 289.8 s | 289.4 s |
 
 The December occurrence miss was [fixture 040](../packages/pino-core/tests/integration/golden/afisha_vilnius/040.yaml).
 The language club announcement lists four sessions on 5, 12, 19, and 26 June
@@ -353,6 +356,20 @@ from 18:00 to 19:00. The model represented the same dates and times as a bounded
 Friday recurrence. The fixture expects four explicit occurrences because the
 announcement lists the dates without stating a weekly pattern.
 The December prompt was accepted. Fixture 040 remains an exact-score miss.
+
+The short-title trial matched the earlier GPT-OSS scores using the same profile
+and reviewed fixtures. It passed fixture 040 and missed the stated 15:00 end in
+[fixture 052](../packages/pino-core/tests/integration/golden/afisha_vilnius/052.yaml).
+Of 84 event outputs, 82 had a two- or three-word title. Two had four words.
+The experimental field is available in the raw refinement output for review.
+
+### Paired end-time check
+
+GPT-OSS 20B ran each prompt three times on fixtures 002, 006, 010, 033, 040,
+and 052. All 36 calls completed in 110.1 seconds wall time. Both prompts matched
+16 of 18 schedules exactly and preserved all 19 end times on the occurrences
+they returned. Each prompt returned no usable schedule twice on fixture 040,
+omitting eight occurrences. Fixture 052 preserved 15:00 in all six trials.
 
 ## Taxonomy
 

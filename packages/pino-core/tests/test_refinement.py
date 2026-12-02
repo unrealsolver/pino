@@ -367,6 +367,7 @@ def test_refinement_prompt_prefers_schedule_for_repeated_instances() -> None:
     assert "Prefer one item with a recurrence schedule" in prompt
     assert "Return exactly one normalized item object" in prompt
     assert "plain English regardless of the source language" in prompt
+    assert '"short_title": "two or three words, or null"' in prompt
     assert '{"error": "short reason"}' in prompt
     assert "When publication_date is present" in prompt
     assert "Do not calculate, verify, or correct weekdays from date lists" in prompt
