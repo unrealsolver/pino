@@ -1,0 +1,23 @@
+docs/refinements.md
+  s_28a646b9282ea6::t_27c5a533edcb2a 343-345,347-351,360-373
+packages/pino-core/src/pino_core/refinement.py
+  s_28a646b9282ea6::t_41c732d218eaea 260-262,288
+packages/pino-core/tests/test_refinement.py
+  s_28a646b9282ea6::t_428a8611c3beb7 370
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a5c64e48382678d23ea5408dfab6370a8fd4fb8f",
+  "prompts": {},
+  "sessions": {
+    "s_28a646b9282ea6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18424-a2cb-79f0-b786-563e42522406",
+        "model": "unknown"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
