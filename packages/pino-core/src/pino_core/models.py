@@ -143,6 +143,7 @@ class Refinement(BaseModel):
         "unknown"
     )
     summary: str | None = None
+    short_title: str | None = None
     relevant_from: datetime | None = None
     relevant_to: datetime | None = None
     schedule: dict[str, Any] | None = None

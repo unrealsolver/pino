@@ -1,5 +1,6 @@
 from datetime import date, datetime, timezone
 from io import StringIO
+import json
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -709,6 +710,118 @@ def test_refine_with_id_reruns_refinement_without_updating_store(tmp_path, monke
     assert "Stored summary" in rendered
     assert [message.role for message in client.messages] == ["system", "user"]
     assert store.list_refinements(inserted.record.id)[0].summary == "Stored summary"
+
+
+def test_reprocess_event_text_selects_published_occurrences_and_limits_writes(
+    tmp_path, monkeypatch
+) -> None:
+    output = StringIO()
+    monkeypatch.setattr(main, "console", Console(file=output, force_terminal=False, width=160))
+    path = tmp_path / "pino.sqlite"
+    store = SQLiteStore(path)
+    store.init_schema()
+    config = PinoConfig(storage=StorageConfig(local={"type": "sqlite", "path": path}))
+    monkeypatch.setattr(main, "get_config", lambda _: config)
+    schedule = {
+        "version": 1,
+        "kind": "recurrence",
+        "timezone": "Europe/Vilnius",
+        "frequency": "weekly",
+        "from": "2026-11-02",
+        "until": None,
+        "rules": [{"weekdays": ["monday"], "start": "12:00", "end": "13:00"}],
+    }
+
+    def add_event(title, event_schedule, short_title=None):
+        record = store.add_record(
+            Record(
+                kind="event",
+                source="test",
+                text=title,
+                captured_at=datetime(2026, 11, 1, tzinfo=timezone.utc),
+            )
+        ).record
+        event = Refinement(
+            record_id=record.id,
+            content_kind="event",
+            city_id="lt/vilnius",
+            summary=title,
+            short_title=short_title,
+            schedule=event_schedule,
+            refiner="test",
+        )
+        store.replace_refinements(record.id, [event])
+        return event
+
+    recurring = add_event("An old announcement", schedule)
+    finished = add_event("November only", {**schedule, "until": "2026-11-30"})
+    no_matching_day = add_event("Ends on a Tuesday", {**schedule, "until": "2026-12-01"})
+    undated = add_event("Undated", None)
+    titled = add_event("Has a title", {**schedule, "from": "2026-12-07"}, "Weekly Music")
+    january = add_event("January series", {**schedule, "from": "2027-01-11"})
+    march = add_event(
+        "March concert",
+        {
+            "version": 1,
+            "kind": "occurrences",
+            "timezone": "Europe/Vilnius",
+            "occurrences": [{"start": "2027-03-20T19:00", "end": "2027-03-20T20:00"}],
+        },
+    )
+    client = StaticRefinementClient(json.dumps({
+        "content_kind": "event",
+        "city_id": "lt/vilnius",
+        "schedule": {**schedule, "until": "2026-12-28"},
+        "summary": "A weekly music session.",
+        "short_title": "Weekly Music Session",
+    }))
+    monkeypatch.setattr(main, "build_llm_client", lambda *args, **kwargs: client)
+    main.refine(reprocess=True, only="summary,short_title", from_date="2026-12-01", dry_run=True)
+
+    for event in (recurring, titled, january, march):
+        assert event.id in output.getvalue()
+    assert finished.id not in output.getvalue()
+    assert no_matching_day.id not in output.getvalue()
+    assert undated.id not in output.getvalue()
+    assert not client.messages
+    assert store.get_refinement(recurring.id) == recurring
+
+    output.seek(0)
+    output.truncate()
+    main.refine(
+        reprocess=True, only="short_title", from_date="2026-12-01",
+        through="2026-12-31", dry_run=True, limit=1,
+    )
+    assert recurring.id in output.getvalue()
+    assert titled.id not in output.getvalue()
+    assert january.id not in output.getvalue()
+    assert march.id not in output.getvalue()
+    assert not client.messages
+
+    main.refine(recurring.id, reprocess=True, only="summary,short_title")
+    assert "candidate changes the published event facts" in output.getvalue()
+    assert store.get_refinement(recurring.id) == recurring
+
+    response = json.loads(client.response)
+    client.response = json.dumps({**response, "schedule": schedule, "short_title": None})
+    main.refine(recurring.id, reprocess=True, only="summary")
+    updated = recurring.model_copy(update={"summary": "A weekly music session."})
+    assert store.get_refinement(recurring.id) == updated
+
+    client.response = json.dumps({**response, "schedule": schedule, "summary": None})
+    main.refine(recurring.id, reprocess=True, only="short_title")
+    assert store.get_refinement(recurring.id) == updated.model_copy(
+        update={"short_title": "Weekly Music Session"}
+    )
+
+    client.response = json.dumps({**response, "schedule": None})
+    main.refine(undated.id, reprocess=True, only="short_title")
+    assert store.get_refinement(undated.id) == undated.model_copy(
+        update={"short_title": "Weekly Music Session"}
+    )
+
+    with pytest.raises(typer.BadParameter, match="choose summary"):
+        main.refine(recurring.id, reprocess=True, only="schedule")
 
 
 def test_resolve_refinement_debug_target_accepts_record_id(tmp_path, monkeypatch) -> None:

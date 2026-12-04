@@ -143,6 +143,7 @@ refinements_table = Table(
     Column("taxonomy_version", Integer, nullable=False),
     Column("content_kind", String, nullable=False),
     Column("summary", Text),
+    Column("short_title", Text),
     Column("relevant_from", DateTime(timezone=True)),
     Column("relevant_to", DateTime(timezone=True)),
     Column("schedule", JSON),
@@ -721,7 +722,7 @@ class DatabaseStore:
         self,
         *,
         window_start: datetime,
-        window_end: datetime,
+        window_end: datetime | None,
         city_id: str | None = None,
         scan_limit: int,
         include_open_schedules: bool = False,
@@ -729,18 +730,21 @@ class DatabaseStore:
         start = refinements_table.c.relevant_from
         end = refinements_table.c.relevant_to
         in_window = and_(
-            start <= window_end,
+            start.is_not(None),
             or_(end >= window_start, and_(end.is_(None), start >= window_start)),
         )
+        if window_end is not None:
+            in_window = and_(in_window, start <= window_end)
         if include_open_schedules:
-            in_window = or_(
-                in_window,
-                and_(
-                    refinements_table.c.schedule["kind"].as_string() == "recurrence",
-                    or_(start.is_(None), start <= window_end),
-                    or_(end.is_(None), end >= window_start),
-                ),
+            recurrence_in_window = and_(
+                refinements_table.c.schedule["kind"].as_string() == "recurrence",
+                or_(end.is_(None), end >= window_start),
             )
+            if window_end is not None:
+                recurrence_in_window = and_(
+                    recurrence_in_window, or_(start.is_(None), start <= window_end)
+                )
+            in_window = or_(in_window, recurrence_in_window)
         with Session(self.engine) as session:
             query = (
                 select(records_table, refinements_table)
@@ -749,7 +753,7 @@ class DatabaseStore:
             )
             if city_id is not None:
                 query = query.where(refinements_table.c.city_id == city_id)
-            if self.engine.dialect.name == "postgresql":
+            if window_end is not None and self.engine.dialect.name == "postgresql":
                 timezones = list(
                     session.execute(
                         select(refinement_schedule_index_table.c.timezone).distinct()
@@ -781,7 +785,7 @@ class DatabaseStore:
         self,
         *,
         window_start: datetime,
-        window_end: datetime,
+        window_end: datetime | None,
         categories: list[str] | None = None,
         min_score: float = 0.0,
         text_query: str = "",
@@ -847,6 +851,34 @@ class DatabaseStore:
                 if self.engine.dialect.name == "postgresql" and refinement.schedule is not None:
                     _insert_postgres_schedule_index(session, refinement)
             session.commit()
+
+    def update_event_text(
+        self,
+        published: Refinement,
+        *,
+        summary: str | None = None,
+        short_title: str | None = None,
+    ) -> bool:
+        changes = {
+            field: value
+            for field, value in {"summary": summary, "short_title": short_title}.items()
+            if value is not None
+        }
+        if not changes:
+            raise ValueError("at least one event text field is required")
+        with self.engine.begin() as connection:
+            result = connection.execute(
+                update(refinements_table)
+                .where(
+                    refinements_table.c.id == published.id,
+                    refinements_table.c.content_kind == "event",
+                    refinements_table.c.summary.is_not_distinct_from(published.summary),
+                    refinements_table.c.short_title.is_not_distinct_from(published.short_title),
+                    refinements_table.c.refined_at == published.refined_at,
+                )
+                .values(**changes)
+            )
+        return result.rowcount == 1
 
     def ignore_refinement(self, record_id: str, reason: RefinementIgnoreReason) -> bool:
         """Mark a record ignored only while it has no refinement row.
@@ -1470,10 +1502,21 @@ def _refinement_matches_schedule(
     refinement: Refinement,
     *,
     window_start: datetime,
-    window_end: datetime,
+    window_end: datetime | None,
 ) -> bool:
     if refinement.schedule is None:
         return True
+    if window_end is None:
+        if refinement.schedule["kind"] == "recurrence":
+            # One full local week is enough to find a weekly occurrence after
+            # both lower bounds. The extra day covers timezone offset changes.
+            if refinement.relevant_from is not None:
+                window_start = max(window_start, refinement.relevant_from)
+            window_end = window_start + timedelta(days=8)
+        else:
+            window_end = refinement.relevant_to
+            if window_end is None:
+                return False
     return bool(
         expand_schedule(
             refinement.schedule,

@@ -170,6 +170,38 @@ class RefinementService:
             raise RefinementResponseError(result.error)
         return result.refinements
 
+    def reprocess_event_text(
+        self, record: Record, published: Refinement, *, fields: set[str]
+    ) -> None:
+        if not fields or not fields <= {"summary", "short_title"}:
+            raise ValueError("choose summary, short_title, or both")
+        siblings = self.store.list_refinements(record.id)
+        if len(siblings) != 1 or siblings[0].id != published.id:
+            raise RefinementResponseError("source record does not resolve to one published item")
+
+        result = self.debug_refine_record(record)
+        if result.error or len(result.refinements) != 1:
+            raise RefinementResponseError(result.error or "expected one refinement")
+        candidate = result.refinements[0]
+        if (
+            candidate.content_kind != "event"
+            or candidate.city_id != published.city_id
+            or candidate.location != published.location
+            or candidate.schedule != published.schedule
+            or candidate.relevant_from != published.relevant_from
+            or candidate.relevant_to != published.relevant_to
+        ):
+            raise RefinementResponseError("candidate changes the published event facts")
+        for field in sorted(fields):
+            if not getattr(candidate, field):
+                raise RefinementResponseError(f"candidate lacks a valid {field}")
+        if not self.store.update_event_text(
+            published,
+            summary=candidate.summary if "summary" in fields else None,
+            short_title=candidate.short_title if "short_title" in fields else None,
+        ):
+            raise RefinementResponseError("publication changed during refinement")
+
     def debug_refine_record(self, record: Record) -> RefinementDebugResult:
         messages = self._record_messages(record)
         raw_response = self.client.complete(messages, operation="refinement.extract")
@@ -204,13 +236,17 @@ class RefinementService:
         record: Record,
         raw_item: dict[str, Any],
     ) -> Refinement:
+        content_kind = _content_kind(raw_item.get("content_kind"))
+        short_title = _optional_string(raw_item.get("short_title"))
+        words = short_title.split() if short_title and content_kind == "event" else []
         return Refinement(
             record_id=record.id,
             item_index=0,
             schema_version=self.config.schema_version,
             taxonomy_version=self.config.taxonomy_version,
-            content_kind=_content_kind(raw_item.get("content_kind")),
+            content_kind=content_kind,
             summary=_optional_string(raw_item.get("summary")),
+            short_title=" ".join(words) if 2 <= len(words) <= 3 else None,
             schedule=_optional_schedule(raw_item.get("schedule")),
             location=_optional_string(raw_item.get("location")),
             city_id=normalize_city_id(raw_item.get("city_id")),

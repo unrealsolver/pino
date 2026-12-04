@@ -96,9 +96,9 @@ only after real examples prove that source-level scope is insufficient.
 
 ## Durable event identity and re-refinement
 
-**Drafted 2026-12-02 for step 4a. Deferred for the current iteration.** Keep the
-first successful refinement and use its UUID for event links. The rules below
-are a reference for when Pino needs to revise published events. The
+**Drafted 2026-12-02 for step 4a. Full re-refinement is deferred.** The text
+refresh described below keeps the published schedule and UUID. The rules
+in this section are a reference for when Pino needs to revise event facts. The
 [routing plan](web-routing-plan.md#proposal-a-public-identity-and-city-data)
 records the current detail URL and the later readable URL format.
 
@@ -370,6 +370,30 @@ and 052. All 36 calls completed in 110.1 seconds wall time. Both prompts matched
 16 of 18 schedules exactly and preserved all 19 end times on the occurrences
 they returned. Each prompt returned no usable schedule twice on fixture 040,
 omitting eight occurrences. Fixture 052 preserved 15:00 in all six trials.
+
+## Reprocess published event text
+
+Migration `0006` adds a nullable `short_title` to refinements. Existing rows keep
+their UUIDs and summaries. A missing short title leaves the UUID as the public
+link. New refinements store a short title when the model supplies two or three words.
+
+After upgrading, preview the selected refinements with:
+
+```sh
+pino refine --reprocess --only summary,short_title --from 2026-12-01 --dry-run
+```
+
+The date filter uses occurrences in the Vilnius timezone. Continuing
+recurrences and future one-off events qualify regardless of when Pino captured
+the source. Add an inclusive `--through` date to cap the window, or supply an
+event UUID instead of dates, including for undated events. `--limit` caps the
+number selected. Running the same limited selection again starts from the same
+dates. Use `--dry-run` to list the selected UUIDs without model calls or writes.
+
+Remove `--dry-run` to update the selected fields. `--only` accepts `summary`,
+`short_title`, or both. If the source resolves to several items, the candidate
+disagrees with event facts, or a requested value is missing, Pino skips the
+update. Successful updates preserve the event UUID and all other fields.
 
 ## Taxonomy
 

@@ -74,7 +74,7 @@ def test_upgrade_bootstraps_current_sqlite_schema(tmp_path: Path) -> None:
         assert actual_columns == set(table.columns.keys())
     with engine.begin() as connection:
         revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-    assert revision == "0005"
+    assert revision == "0006"
     assert "refinement_schedule_index" not in inspector.get_table_names()
 
 
@@ -199,13 +199,14 @@ def test_city_migration_preserves_refinements_created_at_revision_0002(tmp_path:
         row = connection.execute(
             text(
                 """
-                SELECT city_id, summary, location, category_scores, debug
+                SELECT city_id, summary, short_title, location, category_scores, debug
                 FROM refinements WHERE id = 'refinement-1'
                 """
             )
         ).one()
     assert row.city_id is None
     assert row.summary == "Keep my summary"
+    assert row.short_title is None
     assert row.location == "Old venue"
     assert row.category_scores == '{"metal_music": 0.75}'
     assert row.debug == '{"raw": {"summary": "Keep my summary"}}'

@@ -45,6 +45,7 @@ from pino_core.db import (
 from pino_core.dates import DEFAULT_SOURCE_TIMEZONE
 from pino_core.pipeline import CheckProgress
 from pino_core.media import MediaStore
+from pino_core.refinement import RefinementResponseError
 from pino_core.sources import MediaSourceAdapter
 from pino_core.schedule_evaluation import (
     ScheduleEvalProgress,
@@ -181,17 +182,114 @@ def refine(
         str | None,
         typer.Option("--requeue", help="Clear the ignored disposition for a record id."),
     ] = None,
+    reprocess: Annotated[bool, typer.Option(help="Revisit published events.")] = False,
+    only: Annotated[str | None, typer.Option(help="Fields to update, comma-separated.")] = None,
+    from_date: Annotated[str | None, typer.Option("--from", help="First event date.")] = None,
+    through: Annotated[str | None, typer.Option(help="Last event date, inclusive.")] = None,
+    dry_run: Annotated[bool, typer.Option(help="Preview a reprocessing batch.")] = False,
 ) -> None:
     """Refine captured records into reusable normalized items."""
     if requeue is not None:
-        if selected_id is not None or limit is not None or debug:
+        if (
+            selected_id is not None or limit is not None or debug or reprocess or dry_run
+            or any(value is not None for value in (only, from_date, through))
+        ):
             raise typer.BadParameter(
-                "--requeue cannot be combined with a record id, --limit, or --debug",
+                "--requeue cannot be combined with other refinement options",
                 param_hint="--requeue",
             )
         _run_refine_requeue(config_path=config_path, record_id=requeue)
         return
+    if reprocess:
+        _run_reprocess(
+            selected_id=selected_id, config_path=config_path, limit=limit, debug=debug,
+            only=only, from_date=from_date, through=through, dry_run=dry_run,
+        )
+        return
+    if dry_run or any(value is not None for value in (only, from_date, through)):
+        raise typer.BadParameter("--only, --from, --through, and --dry-run require --reprocess")
     _run_refine(config_path=config_path, limit=limit, debug=debug, selected_id=selected_id)
+
+
+def _run_reprocess(
+    *,
+    selected_id: str | None,
+    config_path: Path | None,
+    limit: int | None,
+    debug: bool,
+    only: str | None,
+    from_date: str | None,
+    through: str | None,
+    dry_run: bool,
+) -> None:
+    fields = {field.strip() for field in only.split(",")} if only else set()
+    if not fields or not fields <= {"summary", "short_title"}:
+        raise typer.BadParameter("choose summary, short_title, or both", param_hint="--only")
+    if selected_id is not None and (from_date is not None or through is not None):
+        raise typer.BadParameter("choose an event UUID or an occurrence date range")
+    if selected_id is None and from_date is None:
+        raise typer.BadParameter("provide an event UUID or --from")
+    window = _reprocess_window(from_date, through) if from_date is not None else None
+    config = get_config(config_path)
+    store = DatabaseStore(config.storage.database_url())
+    require_current_schema(store.engine)
+    if selected_id is not None:
+        event = store.get_event(normalize_refinement_debug_id(selected_id))
+        if event is None:
+            raise typer.BadParameter("published event not found", param_hint="event UUID")
+        selected = [event]
+    else:
+        assert window is not None
+        start, end = window
+        matches = store.query_events(
+            window_start=start, window_end=end, limit=None, include_open_schedules=True,
+        )
+        selected = [(item.record, item.refinement) for item in matches[:limit]]
+
+    console.print(f"Selected {len(selected)} published events.")
+    if dry_run:
+        for _, event in selected:
+            console.print(plain_text(f"{event.id} {event.summary or ''}"))
+        return
+    if not selected:
+        return
+
+    llm_config = build_refinement_llm_config(config.llm)
+    service = RefinementService(
+        store=store,
+        client=build_llm_client(llm_config, usage_recorder=store.add_llm_usage_event),
+        config=config.refinement,
+        quality_check=build_refinement_qc(config.sources),
+        model=llm_config.model,
+    )
+    updated = 0
+    for record, event in selected:
+        try:
+            service.reprocess_event_text(record, event, fields=fields)
+        except (LLMError, RefinementResponseError) as exc:
+            console.print(plain_text(f"Skipped {event.id}: {exc}"))
+        else:
+            updated += 1
+            if debug:
+                console.print(plain_text(f"Updated {event.id}"))
+    console.print(f"Updated {updated}; skipped {len(selected) - updated}.")
+
+
+def _reprocess_window(from_date: str, through: str | None) -> tuple[datetime, datetime | None]:
+    clock = ZoneInfo(DEFAULT_SOURCE_TIMEZONE)
+    try:
+        first = date.fromisoformat(from_date)
+        last = date.fromisoformat(through) if through is not None else None
+        start = datetime.combine(first, time.min, tzinfo=clock).astimezone(timezone.utc)
+        end = (
+            datetime.combine(last, time.max, tzinfo=clock).astimezone(timezone.utc)
+            if last is not None else None
+        )
+    except (ValueError, OverflowError) as exc:
+        raise typer.BadParameter("use valid dates in YYYY-MM-DD format") from exc
+    if last is not None and last < first:
+        raise typer.BadParameter("must be on or after --from", param_hint="--through")
+    return start, end
 
 
 @app.command()
