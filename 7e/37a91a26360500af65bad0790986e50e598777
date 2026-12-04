@@ -1,0 +1,33 @@
+apps/pino-cli/src/pino_cli/main.py
+  s_28a646b9282ea6::t_afa3c2de19d934 48,185-189,193-196,198,203-210,214-294
+docs/refinements.md
+  s_28a646b9282ea6::t_99ee1edd43e483 99-101,374-397
+packages/pino-core/src/pino_core/refinement.py
+  s_28a646b9282ea6::t_8def9b2919a0e3 173-204,239-241,247,249
+packages/pino-core/src/pino_core/storage.py
+  s_28a646b9282ea6::t_aef5ab6eb967b6 146,725,733,736-737,739-741,743-747,756,788,855-882,1505,1509-1519
+apps/pino-cli/tests/test_main.py
+  s_28a646b9282ea6::t_1151dd2cdb0384 3,715-826
+packages/pino-core/src/pino_core/migrations/versions/0006_add_refinement_short_title.py
+  s_28a646b9282ea6::t_5ea7a30c1d340b 1-17
+packages/pino-core/src/pino_core/models.py
+  s_28a646b9282ea6::t_dc9a4468fcc959 146
+packages/pino-core/tests/test_db.py
+  s_28a646b9282ea6::t_6d1a01acc2e95e 77,202,209
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7e37a91a26360500af65bad0790986e50e598777",
+  "prompts": {},
+  "sessions": {
+    "s_28a646b9282ea6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18424-a2cb-79f0-b786-563e42522406",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
