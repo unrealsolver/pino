@@ -1,0 +1,27 @@
+.github/workflows/deploy.yml
+  s_28a646b9282ea6::t_ccedfa7d99db7f 7,10-19,30,41,46,54,57
+.github/workflows/release.yml
+  s_28a646b9282ea6::t_79b999b028d15a 1,7-8,27-28,42-56,59,62-65,71,76,82-90
+docs/production.md
+  s_28a646b9282ea6::t_66c8d956e830a6 27,39-42,82-89
+scripts/release.py
+  s_28a646b9282ea6::t_3b265c2a449eb3 4,12,15-16,19,24-33,146-147,162-168
+tests/test_release.py
+  s_28a646b9282ea6::t_b7e4f509f19c61 7,87-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0a6ac723a787bdeb8451c2175e919c674ac8846f",
+  "prompts": {},
+  "sessions": {
+    "s_28a646b9282ea6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18424-a2cb-79f0-b786-563e42522406",
+        "model": "unknown"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
