@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ event.title if event else "Event not found" }} · Pino</title>
   {% if event %}
+  {% if plausible %}{% include "plausible.html" %}{% endif %}
   <link rel="canonical" href="{{ canonical }}">
   <meta name="description" content="{{ description|truncate(160, leeway=0) }}">
   <meta property="og:url" content="{{ canonical }}">

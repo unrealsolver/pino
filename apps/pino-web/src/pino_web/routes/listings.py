@@ -90,7 +90,8 @@ def sitemap() -> Response:
 
 @router.get("/event/{refinement_id}", response_class=HTMLResponse, include_in_schema=False)
 def event_page(
-    refinement_id: str, service: Annotated[EventService, Depends(get_event_service)]
+    refinement_id: str, request: Request,
+    service: Annotated[EventService, Depends(get_event_service)],
 ) -> HTMLResponse:
     event = service.get_event(refinement_id)
     if event is None:
@@ -128,6 +129,7 @@ def event_page(
             description=description,
             explicit_dates=explicit_dates,
             period=period,
+            plausible=_plausible_enabled(request),
         ),
         headers={"Content-Language": "en"},
     )
@@ -185,9 +187,14 @@ def city_listing(
             first_day=format_date(first_day),
             last_day=format_date(last_day),
             days=days,
+            plausible=_plausible_enabled(request),
         ),
         headers={"Content-Language": language},
     )
+
+
+def _plausible_enabled(request: Request) -> bool:
+    return str(request.base_url).rstrip("/") == PUBLIC_ORIGIN
 
 
 def _day_link(day: date, city_timezone: ZoneInfo) -> str:

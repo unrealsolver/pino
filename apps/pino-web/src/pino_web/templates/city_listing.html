@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ edition.title }} · Pino</title>
+  {% if plausible %}{% include "plausible.html" %}{% endif %}
   <meta name="description" content="{{ edition.description }}">
   <link rel="canonical" href="{{ public_origin }}/{{ language }}/vilnius">
   {% for code in editions %}

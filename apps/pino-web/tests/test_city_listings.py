@@ -74,6 +74,19 @@ def test_published_city_listings_render_localized_html_and_group_occurrences(
         detail = client.get(f"/event/{event.id}")
         assert detail.status_code == 200
         assert "7 November 2026" in detail.text
+        assert BeautifulSoup(detail.text, "html.parser").find("script") is None
+
+        for path in ("/lt/vilnius", "/en/vilnius", f"/event/{event.id}"):
+            production = client.get(f"https://pino.based.lt{path}")
+            scripts = BeautifulSoup(production.text, "html.parser").select("head script")
+            assert len(scripts) == 1
+            assert scripts[0]["src"] == "https://analytics.based.lt/js/script.js"
+            assert scripts[0]["data-domain"] == "pino.based.lt"
+            assert scripts[0]["data-api"] == "https://analytics.based.lt/api/event"
+            assert scripts[0].has_attr("defer")
+        missing = client.get("https://pino.based.lt/event/unknown")
+        assert missing.status_code == 404
+        assert BeautifulSoup(missing.text, "html.parser").find("script") is None
 
 
 def test_legacy_filtered_lithuanian_city_links_redirect_to_browser(tmp_path: Path) -> None:
