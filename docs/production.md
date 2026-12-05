@@ -24,7 +24,7 @@ this repository owns application checks, release artifacts and CI delivery only.
 | File | Responsibility |
 | --- | --- |
 | `.github/workflows/ci.yml` | Push/PR checks and reusable release checks: Ruff, pytest, frontend tests/build, advisory reports |
-| `.github/workflows/release.yml` | Manual version, checked build, archive/install smoke test, tag and GitHub Release |
+| `.github/workflows/release.yml` | Next patch or explicit version, checked build, archive/install smoke test, GitHub Release, production deployment |
 | `.github/workflows/deploy.yml` | Fetch/verify published artifact, SSH upload, invoke infrastructure helper |
 | `scripts/release.py` | Stdlib packaging/identity verification; local extraction for CI install smoke tests |
 | `tests/test_release.py` | Artifact validation and CI-to-infrastructure invocation tests |
@@ -36,9 +36,10 @@ backups, migrations, activation, retained assets, probes and rollback.
 
 ## Release artifact
 
-Manually select a version such as `0.1.0`. CI tests the selected commit, builds the
-frontend, packages it and smoke-tests a frozen Python install before publishing the
-immutable `v0.1.0` tag and GitHub Release. Versions are explicit, not inferred from commits.
+By default, the workflow increments the patch of the highest stable version tag
+(`v0.2.0` becomes `v0.2.1`). The version override accepts either `0.3.0` or `v0.3.0`.
+CI tests the selected commit, builds the frontend, packages it and smoke-tests a
+frozen Python install before publishing the tag and GitHub Release.
 
 One release covers frontend and backend:
 
@@ -78,9 +79,14 @@ GitHub Releases where available. Actions are commit-pinned; uv 0.10.2 and Bun 1.
 explicit. Python/JS advisory reports are visible but non-blocking for now: failures may
 mean advisories or audit-tool/network failure, so inspect logs.
 
-1. Run **Release** on a trusted ref with `version=0.1.0`.
-2. Run **Deploy** with the published `version=v0.1.0`; approve the production environment.
-3. CI uploads to `/home/pino-deploy/incoming/<run-id>-<attempt>/` and invokes, without sudo:
+1. Run **Release and deploy** on a trusted ref. Leave the version blank for a patch release.
+2. Approve the production deployment in the same run. The job shows the selected release tag.
+
+To redeploy an existing release, run **Deploy** directly and enter the published version
+with or without the `v` prefix.
+
+CI uploads to `/home/pino-deploy/incoming/<run-id>-<attempt>/` and invokes the
+infrastructure helper without sudo.
 
 ```sh
 pino-release deploy v0.1.0 /home/pino-deploy/incoming/RUN/pino-v0.1.0.tar.gz \

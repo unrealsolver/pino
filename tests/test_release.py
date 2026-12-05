@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tarfile
 
 import pytest
@@ -81,6 +82,26 @@ def test_bad_checksum_and_identity(tmp_path):
 def test_invalid_versions(value):
     with pytest.raises(ValueError):
         release.version(value)
+
+
+@pytest.mark.parametrize(
+    "override,tags,expected",
+    [
+        ([], "backup\nv1.0.0-rc.1\n", "v0.0.1"),
+        ([], "v2.0.0-rc.1\nv0.2.10\nv0.2.9\nv0.1.99\n", "v0.2.11"),
+        (["0.3.0"], "", "v0.3.0"),
+        (["v0.3.0"], "", "v0.3.0"),
+    ],
+)
+def test_select_release_version(override, tags, expected):
+    result = subprocess.run(
+        [sys.executable, str(SCRIPTS / "release.py"), "select-version", *override],
+        input=tags,
+        text=True,
+        capture_output=True,
+        check=True,
+    )
+    assert result.stdout.strip() == expected
 
 
 def test_package_allowlist_and_manifest(tmp_path):

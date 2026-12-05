@@ -4,9 +4,19 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Published release tag, e.g. v0.1.0'
+        description: 'Published release version, e.g. 0.3.8 or v0.3.8'
         required: true
         type: string
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+    secrets:
+      DEPLOY_SSH_KEY:
+        required: false
+      DEPLOY_KNOWN_HOSTS:
+        required: false
 
 permissions:
   contents: read
@@ -17,6 +27,7 @@ concurrency:
 
 jobs:
   deploy:
+    name: Deploy ${{ inputs.version }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: production
@@ -27,12 +38,12 @@ jobs:
       - name: Fetch and verify published artifact
         id: release
         env:
-          VERSION: ${{ inputs.version }}
+          REQUESTED_VERSION: ${{ inputs.version }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
-          [[ $VERSION =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          VERSION=$(python3 scripts/release.py select-version "$REQUESTED_VERSION")
           [[ $(gh release view "$VERSION" --json isDraft --jq .isDraft) == false ]]
           gh release download "$VERSION" --pattern "pino-$VERSION.tar.gz*" --dir artifact
           read -r checksum filename < "artifact/pino-$VERSION.tar.gz.sha256"
@@ -40,10 +51,10 @@ jobs:
           commit=$(gh api "repos/$GH_REPO/commits/$VERSION" --jq .sha)
           [[ $commit =~ ^[0-9a-f]{40}$ ]]
           python3 scripts/release.py verify "artifact/pino-$VERSION.tar.gz" "$checksum" "$VERSION" "$commit"
-          printf 'checksum=%s\ncommit=%s\n' "$checksum" "$commit" >> "$GITHUB_OUTPUT"
+          printf 'version=%s\nchecksum=%s\ncommit=%s\n' "$VERSION" "$checksum" "$commit" >> "$GITHUB_OUTPUT"
       - name: Upload and activate
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ steps.release.outputs.version }}
           RELEASE_CHECKSUM: ${{ steps.release.outputs.checksum }}
           RELEASE_COMMIT: ${{ steps.release.outputs.commit }}
           DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}

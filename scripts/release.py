@@ -1,6 +1,7 @@
 """Build/verify Pino artifacts and unpack them for CI smoke tests (stdlib only)."""
 
 import argparse
+from collections.abc import Iterable
 import hashlib
 import io
 import json
@@ -8,13 +9,26 @@ from pathlib import Path, PurePosixPath
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
+
+RELEASE_VERSION = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
 
 
 def version(value: str) -> str:
-    if not re.fullmatch(r"v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", value):
+    if not RELEASE_VERSION.fullmatch(value):
         raise ValueError("version must be vMAJOR.MINOR.PATCH (no leading zeroes)")
     return value
+
+
+def next_version(tags: Iterable[str]) -> str:
+    versions = (
+        tuple(map(int, match.groups()))
+        for tag in tags
+        if (match := RELEASE_VERSION.fullmatch(tag.strip()))
+    )
+    major, minor, patch = max(versions, default=(0, 0, 0))
+    return f"v{major}.{minor}.{patch + 1}"
 
 
 def digest(path: Path) -> str:
@@ -129,6 +143,8 @@ def unpack(
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    select = commands.add_parser("select-version")
+    select.add_argument("version", nargs="?")
     build = commands.add_parser("pack")
     build.add_argument("version", type=version)
     build.add_argument("--output", type=Path, default=Path("dist"))
@@ -143,7 +159,13 @@ def main() -> None:
     verify.add_argument("version", type=version)
     verify.add_argument("commit")
     args = parser.parse_args()
-    if args.command == "pack":
+    if args.command == "select-version":
+        print(
+            next_version(sys.stdin)
+            if args.version is None
+            else version("v" + args.version.strip().removeprefix("v"))
+        )
+    elif args.command == "pack":
         print(pack(Path.cwd(), args.version, args.output))
     elif args.command == "unpack":
         unpack(args.archive, args.checksum, args.destination, args.version)
