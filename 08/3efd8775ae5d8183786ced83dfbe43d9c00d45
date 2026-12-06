@@ -1,0 +1,43 @@
+web/src/routes/EventDetailRoute.test.tsx
+  s_28a646b9282ea6::t_6b9b2528ea370d 17-18,54,63,66
+apps/pino-web/src/pino_web/schemas.py
+  s_28a646b9282ea6::t_aeb0d682cf8bd8 33
+apps/pino-web/src/pino_web/services/events.py
+  s_28a646b9282ea6::t_121489d3e43290 72
+apps/pino-web/src/pino_web/templates/event_detail.html
+  s_28a646b9282ea6::t_e02c7f0e5c2da2 65
+apps/pino-web/tests/test_city_listings.py
+  s_28a646b9282ea6::t_aacd52c53210f2 176-177,202
+docs/public-event-routes-proposal.md
+  s_28a646b9282ea6::t_8b3bae461d3d20 17
+docs/web-routing-plan.md
+  s_28a646b9282ea6::t_deeffc5f089c67 100,103-108
+packages/pino-core/src/pino_core/migrations/versions/0009_shorten_event_url_ids.py
+  s_28a646b9282ea6::t_944ea92062a498 1-46
+packages/pino-core/src/pino_core/storage.py
+  s_28a646b9282ea6::t_36c38b45be719e 10,83,173,183,1079,1082,1084-1085,1100-1101,1555-1557,1561-1568,1581,1583-1584
+packages/pino-core/tests/test_db.py
+  s_28a646b9282ea6::t_8faea8c53a0f41 3,79,103,105
+packages/pino-core/tests/test_storage.py
+  s_28a646b9282ea6::t_38b5cce614472b 765-766,774-775
+web/src/api.ts
+  s_28a646b9282ea6::t_42b19b2a08b8d5 32
+web/src/routes/EventDetailRoute.tsx
+  s_28a646b9282ea6::t_8499feaae401b6 142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "083efd8775ae5d8183786ced83dfbe43d9c00d45",
+  "prompts": {},
+  "sessions": {
+    "s_28a646b9282ea6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18424-a2cb-79f0-b786-563e42522406",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
