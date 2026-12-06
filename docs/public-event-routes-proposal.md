@@ -14,7 +14,7 @@ Use **city listings** in project discussions and **Events in Vilnius** or **Reng
 | `/{language}` | `/lt`, `/en` | Temporarily redirect to Vilnius in that language. Revisit the city chooser when more cities are published. |
 | `/{language}/{city}` | `/lt/vilnius`, `/en/vilnius` | First slice. Upcoming city listings with chronological sections, including both weekends and the weekdays between them. |
 | `/{language}/event/{title-slug}-{short-id}` | `/en/event/open-synth-jam-k7m4q9`, `/lt/event/open-synth-jam-k7m4q9` | Later. A localized detail page using the previously accepted single-segment event key. Keep the slug and ID shared across languages and stable through corrections. |
-| `/event/{title-slug}-{short-id}` | `/event/open-synth-jam-dc24495b93` | Current language-neutral share link for events with a short title. |
+| `/event/{title-slug}-{short-id}` | `/event/open-synth-jam-k7m4q9` | Current language-neutral share link for events with a short title. Earlier suffixes redirect to this format. |
 | `/event/{event_id}` | `/event/{uuid}` | Existing UUID link. Direct visits redirect to the readable page when one exists. |
 | `/sitemap.xml` | `/sitemap.xml` | Lists both published city editions. Individual detail pages are linked from the listings. |
 | `/robots.txt` | `/robots.txt` | Advertises the sitemap. |

@@ -173,7 +173,8 @@ def test_public_detail_renders_past_schedule_and_poster(tmp_path: Path) -> None:
         assert response.status_code == 200
         page = BeautifulSoup(response.text, "html.parser")
         assert page.h1.get_text() == "Exhibition"
-        assert page.code.get_text() == publication.event_id
+        short_id = publication.url_key.rsplit("-", 1)[-1]
+        assert [code.get_text() for code in page.find_all("code")] == [short_id, publication.event_id]
         assert "Short title · Gallery Exhibition" in page.get_text()
         assert page.select_one('a[href="/vilnius"]').get_text() == "Browse all events"
         assert "Saturday · 12:00–16:00" in page.get_text()
@@ -198,6 +199,7 @@ def test_public_detail_renders_past_schedule_and_poster(tmp_path: Path) -> None:
         assert client.get(f"/api/events/{publication.url_key}").json()["event_path"] == event_path
         assert client.get(f"/event/wrong-{publication.url_key.rsplit('-', 1)[-1]}").status_code == 404
         detail = client.get(f"/api/events/{publication.event_id}").json()
+        assert detail["short_id"] == short_id
         assert detail["event_id"] == publication.event_id
         assert detail["refinement_id"] == updated.id
         missing = client.get("/event/unknown")

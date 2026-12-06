@@ -69,6 +69,7 @@ class EventService:
         return EventDetail(
             event_id=result.event_id,
             event_path=_event_path(result),
+            short_id=result.url_key.rsplit("-", 1)[-1] if result.url_key else None,
             refinement_id=refinement.id,
             record_id=record.id,
             source_event_id=record.external_id,

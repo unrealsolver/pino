@@ -29,6 +29,7 @@ export type EventDetail = Pick<
   EventItem,
   "event_id" | "event_path" | "refinement_id" | "title" | "short_title" | "source" | "url" | "location" | "category_scores"
 > & {
+  short_id?: string | null;
   record_id: string;
   source_event_id: string | null;
   source_kind: string;

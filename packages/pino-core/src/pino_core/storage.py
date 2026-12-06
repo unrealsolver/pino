@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 import re
+import secrets
 from typing import Any, cast as type_cast
 import unicodedata
 from zoneinfo import ZoneInfo
@@ -79,6 +80,7 @@ from pino_core.stats import (
 
 _MAX_RELEVANT_SCAN = 5000
 _RELEVANT_FETCH_SIZE = 200
+_EVENT_SHORT_ID_ALPHABET = "abcdefghijklmnpqrstuvwxyz123456789"
 
 metadata = MetaData()
 
@@ -168,6 +170,7 @@ public_events_table = Table(
     metadata,
     Column("id", String, primary_key=True),
     Column("short_id", String),
+    Column("legacy_short_id", String),
     Column("url_title", Text),
     Column(
         "refinement_id",
@@ -177,6 +180,7 @@ public_events_table = Table(
         unique=True,
     ),
     Index("ix_public_events_short_id", "short_id", unique=True),
+    Index("ix_public_events_legacy_short_id", "legacy_short_id", unique=True),
 )
 
 source_cursors_table = Table(
@@ -1072,10 +1076,13 @@ class DatabaseStore:
         self, event_id: str, *, by_refinement: bool = False,
     ) -> PublishedEvent | None:
         match = public_events_table.c.id == event_id
+        suffix = event_id.rsplit("-", 1)[-1]
         if by_refinement:
             match = public_events_table.c.refinement_id == event_id
-        elif re.fullmatch(r"[a-f0-9]{10}|[a-f0-9]{32}", suffix := event_id.rsplit("-", 1)[-1]):
+        elif re.fullmatch(r"[a-np-z1-9]{6}", suffix):
             match = or_(match, public_events_table.c.short_id == suffix)
+        elif re.fullmatch(r"[a-f0-9]{10}|[a-f0-9]{32}", suffix):
+            match = or_(match, public_events_table.c.legacy_short_id == suffix)
         with Session(self.engine) as session:
             row = session.execute(
                 select(records_table, refinements_table, public_events_table)
@@ -1090,7 +1097,8 @@ class DatabaseStore:
                 return None
             public_id = row._mapping[public_events_table.c.id]
             url_key = _event_url_key(row)
-            if not by_refinement and event_id not in (public_id, url_key):
+            legacy_url_key = _event_url_key(row, legacy=True)
+            if not by_refinement and event_id not in (public_id, url_key, legacy_url_key):
                 return None
             record, refinement = _record_with_refinement_from_row(row)
             return PublishedEvent(record, refinement, public_id, url_key=url_key)
@@ -1543,19 +1551,21 @@ def _record_with_refinement_from_row(row: Any) -> tuple[Record, Refinement]:
 
 def _insert_public_event(session: Session, refinement_id: str, url_title: str | None) -> None:
     event_id = new_id()
-    compact_id = event_id.replace("-", "")
     dialect = postgresql if session.bind.dialect.name == "postgresql" else sqlite
-    statement = dialect.insert(public_events_table).values(
-        id=event_id, refinement_id=refinement_id, url_title=url_title
-    )
-    inserted = session.scalar(
-        statement.values(short_id=compact_id[:10])
+    statement = (
+        dialect.insert(public_events_table)
+        .values(id=event_id, refinement_id=refinement_id, url_title=url_title)
         .on_conflict_do_nothing(index_elements=[public_events_table.c.short_id])
         .returning(public_events_table.c.id)
     )
-    if inserted is None:
-        # A longer suffix preserves both spellings when a UUID prefix is already taken.
-        session.execute(statement.values(short_id=compact_id))
+    while True:
+        short_id = _new_short_event_id()
+        if session.scalar(statement.values(short_id=short_id)) is not None:
+            return
+
+
+def _new_short_event_id() -> str:
+    return "".join(secrets.choice(_EVENT_SHORT_ID_ALPHABET) for _ in range(6))
 
 
 def _event_slug(title: str) -> str:
@@ -1568,9 +1578,10 @@ def _event_url_title(short_title: str | None) -> str | None:
     return short_title.strip() if short_title and _event_slug(short_title) else None
 
 
-def _event_url_key(row: Any) -> str | None:
+def _event_url_key(row: Any, *, legacy: bool = False) -> str | None:
     title = row._mapping[public_events_table.c.url_title]
-    short_id = row._mapping[public_events_table.c.short_id]
+    id_column = public_events_table.c.legacy_short_id if legacy else public_events_table.c.short_id
+    short_id = row._mapping[id_column]
     if title and short_id and (slug := _event_slug(title)):
         return f"{slug}-{short_id}"
     return None

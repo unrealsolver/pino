@@ -30,6 +30,7 @@ class EventItem(BaseModel):
 class EventDetail(BaseModel):
     event_id: str
     event_path: str
+    short_id: str | None = None
     refinement_id: str
     record_id: str
     source_event_id: str | None

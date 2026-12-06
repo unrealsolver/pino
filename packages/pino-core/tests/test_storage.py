@@ -762,6 +762,8 @@ def test_readable_event_urls_survive_short_id_collision(tmp_path: Path, monkeypa
     ids = ("69d64fef-b399-4936-80c9-e6a600b42450", "69d64fef-b300-4000-8000-000000000001")
     generated = iter(ids)
     monkeypatch.setattr("pino_core.storage.new_id", lambda: next(generated))
+    suffixes = iter(("ab12cd", "ab12cd", "ab12cd", "ef34gh"))
+    monkeypatch.setattr("pino_core.storage._new_short_event_id", lambda: next(suffixes))
     for text in ("First listing", "Second listing"):
         record = store.add_record(Record(kind="event", source="test", text=text)).record
         store.replace_refinements(
@@ -769,8 +771,8 @@ def test_readable_event_urls_survive_short_id_collision(tmp_path: Path, monkeypa
             [Refinement(record_id=record.id, content_kind="event", short_title="Energy exhibition", refiner="test")],
         )
 
-    assert store.get_event("energy-exhibition-69d64fefb3").event_id == ids[0]
-    assert store.get_event(f"energy-exhibition-{ids[1].replace('-', '')}").event_id == ids[1]
+    assert store.get_event("energy-exhibition-ab12cd").event_id == ids[0]
+    assert store.get_event("energy-exhibition-ef34gh").event_id == ids[1]
 
 
 def test_public_ids_follow_matches_across_reordered_replacements(tmp_path: Path) -> None:

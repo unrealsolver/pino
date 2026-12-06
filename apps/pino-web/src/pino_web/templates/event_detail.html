@@ -62,6 +62,7 @@
     {% endif %}
     <p>{% if source_url %}<a href="{{ source_url }}">Original source</a> · {% endif %}{{ event.source }}</p>
     {% if event.short_title %}<p>Short title · {{ event.short_title }}</p>{% endif %}
+    {% if event.short_id %}<p>Short ID · <code>{{ event.short_id }}</code></p>{% endif %}
     <p>Public event ID · <code>{{ event.event_id }}</code></p>
     {% else %}
     <h1>Event not found</h1>

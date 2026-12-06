@@ -97,14 +97,15 @@ browser lives at `/vilnius`. The linked proposal includes the implementation pla
 | `/vilnius` | Supported short route rendering the same city feed as `/lt/vilnius` |
 | `/lt/vilnius` | Explicit city feed; normalized lowercase country/city identifiers |
 | `/event/{event_id}` | Existing UUID link. Redirects to the readable page when one exists. |
-| `/event/{title-slug}-{short-id}` | Canonical standalone event page, e.g. `/event/open-synth-jam-dc24495b93`. |
+| `/event/{title-slug}-{short-id}` | Canonical standalone event page, e.g. `/event/open-synth-jam-k7m4q9`. |
 | `/event/` | Existing list during migration; compatibility redirect to Vilnius preserving filters |
 
-Migration `0008` freezes each available short title for URLs and derives a
-unique suffix from the public UUID. The readable key uses the first 10
-hexadecimal characters of that UUID, extended on collision. Slugs lowercase
-the frozen title and normalize accents and punctuation. Events without a
-usable short title keep their UUID URL until a title is assigned. Later edits
+Migration `0008` freezes each available short title for URLs. Migration `0009`
+assigns six-character suffixes and preserves the earlier suffixes as aliases.
+New suffixes use lowercase letters and digits, excluding `o` and `0`.
+Publication retries with a fresh suffix on a uniqueness conflict. Slugs
+lowercase the frozen title and normalize accents and punctuation. Events without
+a usable short title keep their UUID URL until a title is assigned. Later edits
 leave the readable key intact. SSR and SPA listings generate the same link.
 
 These route choices include the user's 2026-10-24 clarification: both short and
