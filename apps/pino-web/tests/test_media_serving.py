@@ -23,7 +23,7 @@ def test_api_projects_configured_image_urls_without_changing_stored_paths():
         record_id=record.id, content_kind="event", relevant_from=start, refiner="test"
     )
     item = _to_event_items(
-        EventQueryResult(record=record, refinement=refinement, score=1),
+        EventQueryResult(record=record, refinement=refinement, event_id="event", score=1),
         timezone.utc,
         window_start=start,
         window_end=start,

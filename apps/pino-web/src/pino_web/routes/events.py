@@ -49,11 +49,11 @@ def list_events(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
-@router.get("/events/{refinement_id}", responses={404: {"model": ErrorResponse}})
+@router.get("/events/{event_id}", responses={404: {"model": ErrorResponse}})
 def get_event(
-    refinement_id: str, service: Annotated[EventService, Depends(get_event_service)]
+    event_id: str, service: Annotated[EventService, Depends(get_event_service)]
 ) -> EventDetail:
-    event = service.get_event(refinement_id)
+    event = service.get_event(event_id)
     if event is None:
         raise HTTPException(status_code=404, detail="Event not found")
     return event

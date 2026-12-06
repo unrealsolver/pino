@@ -78,6 +78,7 @@ describe("city-aware event presentation", () => {
 
 function event(overrides: Partial<EventItem> = {}): EventItem {
   return {
+    event_id: overrides.refinement_id ?? "event",
     refinement_id: "event",
     occurrence_id: "event:occurrence",
     title: "Event",

@@ -88,7 +88,7 @@ export function EventLine({
             <Text role="heading" aria-level={3} className={classes.breakAnywhere} miw={0} fw={600} lineClamp={2}>
               <Anchor
                 component={Link}
-                to={`/event/${encodeURIComponent(event.refinement_id)}`}
+                to={`/event/${encodeURIComponent(event.event_id)}`}
                 state={{
                   listPath: listLocation.pathname + listLocation.search + listLocation.hash,
                   startsAt: event.starts_at,

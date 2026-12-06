@@ -14,6 +14,7 @@ from sqlalchemy import (
     CheckConstraint,
     Column,
     DateTime,
+    ForeignKey,
     Index,
     Integer,
     MetaData,
@@ -54,6 +55,7 @@ from pino_core.models import (
     SourceSyncFailureStage,
     SourceSyncOutcome,
     SourceSyncRun,
+    new_id,
     utc_now,
 )
 from pino_core.schedules import (
@@ -158,6 +160,19 @@ refinements_table = Table(
     Index("ix_refinements_city_id", "city_id"),
 )
 
+public_events_table = Table(
+    "public_events",
+    metadata,
+    Column("id", String, primary_key=True),
+    Column(
+        "refinement_id",
+        String,
+        ForeignKey(refinements_table.c.id, deferrable=True, initially="DEFERRED"),
+        nullable=False,
+        unique=True,
+    ),
+)
+
 source_cursors_table = Table(
     "source_cursors",
     metadata,
@@ -243,10 +258,19 @@ class RequeueResult:
 
 
 @dataclass(frozen=True)
-class EventQueryResult:
+class PublishedEvent:
     record: Record
     refinement: Refinement
+    event_id: str
+
+
+@dataclass(frozen=True)
+class EventQueryResult(PublishedEvent):
     score: float
+
+
+class EventIdentityConflict(ValueError):
+    """A replacement requires an explicit identity decision."""
 
 
 @dataclass(frozen=True)
@@ -706,7 +730,7 @@ class DatabaseStore:
                 scan_limit=max(limit, min(scan_limit, _MAX_RELEVANT_SCAN)),
             )
         ) as candidates:
-            for record, refinement in candidates:
+            for record, refinement, _ in candidates:
                 if not _refinement_matches_schedule(
                     refinement,
                     window_start=window_start,
@@ -726,7 +750,7 @@ class DatabaseStore:
         city_id: str | None = None,
         scan_limit: int,
         include_open_schedules: bool = False,
-    ) -> Generator[tuple[Record, Refinement], None, None]:
+    ) -> Generator[tuple[Record, Refinement, str], None, None]:
         start = refinements_table.c.relevant_from
         end = refinements_table.c.relevant_to
         in_window = and_(
@@ -747,8 +771,9 @@ class DatabaseStore:
             in_window = or_(in_window, recurrence_in_window)
         with Session(self.engine) as session:
             query = (
-                select(records_table, refinements_table)
+                select(records_table, refinements_table, public_events_table.c.id)
                 .join(refinements_table, records_table.c.id == refinements_table.c.record_id)
+                .join(public_events_table, public_events_table.c.refinement_id == refinements_table.c.id)
                 .where(refinements_table.c.content_kind == "event", in_window)
             )
             if city_id is not None:
@@ -779,7 +804,8 @@ class DatabaseStore:
                 .execution_options(yield_per=min(_RELEVANT_FETCH_SIZE, scan_limit))
             )
             for row in result:
-                yield _record_with_refinement_from_row(row)
+                record, refinement = _record_with_refinement_from_row(row)
+                yield record, refinement, row._mapping[public_events_table.c.id]
 
     def query_events(
         self,
@@ -810,7 +836,7 @@ class DatabaseStore:
                 include_open_schedules=include_open_schedules,
             )
         ) as rows:
-            for record, refinement in rows:
+            for record, refinement, event_id in rows:
                 score = _matching_category_score(
                     refinement,
                     categories=categories,
@@ -826,31 +852,70 @@ class DatabaseStore:
                     window_end=window_end,
                 ):
                     continue
-                results.append(EventQueryResult(record=record, refinement=refinement, score=score))
+                results.append(EventQueryResult(record, refinement, event_id, score))
                 if limit is not None and len(results) >= limit:
                     break
         return results
 
-    def replace_refinements(self, record_id: str, refinements: list[Refinement]) -> None:
+    def replace_refinements(
+        self,
+        record_id: str,
+        refinements: list[Refinement],
+        *,
+        initial_only: bool = False,
+    ) -> bool:
+        """Publish a complete batch, preserving unambiguous public identities."""
+        if any(refinement.record_id != record_id for refinement in refinements):
+            raise ValueError("refinement record_id does not match replacement record")
         with Session(self.engine) as session:
-            session.execute(
-                delete(refinements_table).where(refinements_table.c.record_id == record_id)
-            )
-            # A stored refinement supersedes an ignore disposition.
+            # Serialize publishers for this record before reading the active revisions.
             session.execute(
                 update(records_table)
                 .where(records_table.c.id == record_id)
                 .values(refinement_ignored_at=None, refinement_ignored_reason=None)
             )
+            previous = session.execute(
+                select(refinements_table, public_events_table.c.id)
+                .outerjoin(public_events_table, public_events_table.c.refinement_id == refinements_table.c.id)
+                .where(refinements_table.c.record_id == record_id)
+                .with_for_update(of=refinements_table)
+            ).all()
+            if initial_only and previous:
+                return False
+            published = [
+                (
+                    row._mapping[public_events_table.c.id],
+                    Refinement.model_validate(
+                        {column.name: row._mapping[column] for column in refinements_table.columns}
+                    ),
+                )
+                for row in previous
+                if row._mapping[public_events_table.c.id] is not None
+            ]
+            events = [refinement for refinement in refinements if refinement.content_kind == "event"]
+            retained = _match_public_events(published, events)
+            session.execute(
+                delete(refinements_table).where(refinements_table.c.record_id == record_id)
+            )
             for refinement in refinements:
-                if refinement.record_id != record_id:
-                    raise ValueError("refinement record_id does not match replacement record")
                 session.execute(
                     insert(refinements_table).values(**refinement.model_dump(mode="python"))
                 )
                 if self.engine.dialect.name == "postgresql" and refinement.schedule is not None:
                     _insert_postgres_schedule_index(session, refinement)
+            for event in events:
+                if event.id in retained:
+                    session.execute(
+                        update(public_events_table)
+                        .where(public_events_table.c.id == retained[event.id])
+                        .values(refinement_id=event.id)
+                    )
+                else:
+                    session.execute(
+                        insert(public_events_table).values(id=new_id(), refinement_id=event.id)
+                    )
             session.commit()
+        return True
 
     def update_event_text(
         self,
@@ -962,17 +1027,24 @@ class DatabaseStore:
             )
             return [Refinement.model_validate(dict(row._mapping)) for row in rows]
 
-    def get_event(self, refinement_id: str) -> tuple[Record, Refinement] | None:
+    def get_event(
+        self, event_id: str, *, by_refinement: bool = False,
+    ) -> PublishedEvent | None:
+        id_column = public_events_table.c.refinement_id if by_refinement else public_events_table.c.id
         with Session(self.engine) as session:
             row = session.execute(
-                select(records_table, refinements_table)
+                select(records_table, refinements_table, public_events_table.c.id)
                 .join(refinements_table, records_table.c.id == refinements_table.c.record_id)
+                .join(public_events_table, public_events_table.c.refinement_id == refinements_table.c.id)
                 .where(
-                    refinements_table.c.id == refinement_id,
+                    id_column == event_id,
                     refinements_table.c.content_kind == "event",
                 )
             ).first()
-            return _record_with_refinement_from_row(row) if row is not None else None
+            if row is None:
+                return None
+            record, refinement = _record_with_refinement_from_row(row)
+            return PublishedEvent(record, refinement, row._mapping[public_events_table.c.id])
 
     def get_refinement(self, refinement_id: str) -> Refinement | None:
         with Session(self.engine) as session:
@@ -1418,6 +1490,47 @@ def _record_with_refinement_from_row(row: Any) -> tuple[Record, Refinement]:
         {column.name: mapping[column] for column in refinements_table.columns},
     )
     return record, refinement
+
+
+def _match_public_events(
+    published: list[tuple[str, Refinement]], candidates: list[Refinement],
+) -> dict[str, str]:
+    if not published:
+        return {}
+    old = {_event_facts(refinement): event_id for event_id, refinement in published}
+    new = {_event_facts(refinement): refinement.id for refinement in candidates}
+    if (
+        None in old
+        or len(old) != len(published)
+        or len(new) != len(candidates)
+        or old.keys() != new.keys()
+    ):
+        raise EventIdentityConflict("replacement requires event identity approval")
+    return {refinement_id: old[facts] for facts, refinement_id in new.items()}
+
+
+def _event_facts(refinement: Refinement) -> tuple[Any, ...] | None:
+    summary = " ".join((refinement.summary or "").casefold().split())
+    if not summary or (refinement.schedule is None and refinement.relevant_from is None):
+        return None
+    venue = " ".join((refinement.location or "").casefold().split())
+    schedule = refinement.schedule
+    if schedule is None:
+        timing = ("bounds", refinement.relevant_from, refinement.relevant_to)
+    elif schedule["kind"] == "occurrences":
+        timing = (
+            "occurrences", schedule["timezone"],
+            frozenset((item["start"], item["end"]) for item in schedule["occurrences"]),
+        )
+    else:
+        timing = (
+            "recurrence", schedule["timezone"], schedule["from"], schedule["until"],
+            frozenset(
+                (weekday, rule["start"], rule["end"])
+                for rule in schedule["rules"] for weekday in rule["weekdays"]
+            ),
+        )
+    return summary, venue, refinement.city_id, timing
 
 
 def normalize_database_url(database_url: str):

@@ -95,19 +95,6 @@ class RefinementService:
                 on_progress,
                 RefinementProgress(status="refining", total=total, index=index, record=record),
             )
-            if self.store.list_refinements(record.id):
-                skipped += 1
-                _emit_progress(
-                    on_progress,
-                    RefinementProgress(
-                        status="skipped",
-                        total=total,
-                        index=index,
-                        record=record,
-                        reason="already refined",
-                    ),
-                )
-                continue
             result = self.debug_refine_record(record)
             if result.error is not None:
                 ignore_reason = _ignore_reason(result)
@@ -141,7 +128,16 @@ class RefinementService:
                 )
                 continue
             refinements = result.refinements
-            self.store.replace_refinements(record.id, refinements)
+            if not self.store.replace_refinements(record.id, refinements, initial_only=True):
+                skipped += 1
+                _emit_progress(
+                    on_progress,
+                    RefinementProgress(
+                        status="skipped", total=total, index=index,
+                        record=record, reason="already refined",
+                    ),
+                )
+                continue
             refined += 1
             item_count += len(refinements)
             _emit_progress(

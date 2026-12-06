@@ -234,22 +234,22 @@ def _run_reprocess(
     store = DatabaseStore(config.storage.database_url())
     require_current_schema(store.engine)
     if selected_id is not None:
-        event = store.get_event(normalize_refinement_debug_id(selected_id))
+        event_id = normalize_refinement_debug_id(selected_id)
+        event = store.get_event(event_id) or store.get_event(event_id, by_refinement=True)
         if event is None:
             raise typer.BadParameter("published event not found", param_hint="event UUID")
         selected = [event]
     else:
         assert window is not None
         start, end = window
-        matches = store.query_events(
+        selected = store.query_events(
             window_start=start, window_end=end, limit=None, include_open_schedules=True,
-        )
-        selected = [(item.record, item.refinement) for item in matches[:limit]]
+        )[:limit]
 
     console.print(f"Selected {len(selected)} published events.")
     if dry_run:
-        for _, event in selected:
-            console.print(plain_text(f"{event.id} {event.summary or ''}"))
+        for event in selected:
+            console.print(plain_text(f"{event.event_id} {event.refinement.summary or ''}"))
         return
     if not selected:
         return
@@ -263,15 +263,15 @@ def _run_reprocess(
         model=llm_config.model,
     )
     updated = 0
-    for record, event in selected:
+    for event in selected:
         try:
-            service.reprocess_event_text(record, event, fields=fields)
+            service.reprocess_event_text(event.record, event.refinement, fields=fields)
         except (LLMError, RefinementResponseError) as exc:
-            console.print(plain_text(f"Skipped {event.id}: {exc}"))
+            console.print(plain_text(f"Skipped {event.event_id}: {exc}"))
         else:
             updated += 1
             if debug:
-                console.print(plain_text(f"Updated {event.id}"))
+                console.print(plain_text(f"Updated {event.event_id}"))
     console.print(f"Updated {updated}; skipped {len(selected) - updated}.")
 
 

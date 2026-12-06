@@ -202,6 +202,7 @@ describe("event utilities", () => {
 
 function event(overrides: Partial<EventItem> = {}): EventItem {
   return {
+    event_id: overrides.refinement_id ?? "event",
     refinement_id: "event",
     occurrence_id: "event:2026-06-10T1000",
     title: "Event",

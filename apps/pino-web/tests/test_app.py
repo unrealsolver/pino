@@ -30,7 +30,7 @@ def test_app_registers_event_route_and_configured_store(tmp_path: Path) -> None:
 
     assert app.state.store is store
     assert any(route.path == "/api/events" for route in app.routes)
-    assert any(route.path == "/api/events/{refinement_id}" for route in app.routes)
+    assert any(route.path == "/api/events/{event_id}" for route in app.routes)
 
 
 def test_event_detail_reads_past_schedule_and_index_by_id(tmp_path: Path) -> None:
@@ -66,7 +66,11 @@ def test_event_detail_reads_past_schedule_and_index_by_id(tmp_path: Path) -> Non
     store.replace_refinements(record.id, [event, non_event])
     service = EventService(config=_config(tmp_path), repository=EventRepository(store))
 
-    detail = get_event(event.id, service)
+    publication = store.get_event(event.id, by_refinement=True)
+    assert publication is not None
+    detail = get_event(publication.event_id, service)
+    assert detail.event_id == publication.event_id != event.id
+    assert detail.refinement_id == event.id
     assert detail.title == "Synth jam"
     assert detail.text == "Monday jam"
     assert detail.schedule == event.schedule
@@ -74,7 +78,7 @@ def test_event_detail_reads_past_schedule_and_index_by_id(tmp_path: Path) -> Non
     assert detail.timezone == "Europe/Vilnius"
     assert {"payload", "provenance", "debug"}.isdisjoint(detail.model_dump())
 
-    for missing_id in ("missing", non_event.id):
+    for missing_id in ("missing", non_event.id, event.id):
         with pytest.raises(HTTPException) as exc_info:
             get_event(missing_id, service)
         assert exc_info.value.status_code == 404
@@ -160,7 +164,8 @@ def test_event_item_serializes_refinement_with_utc_time(tmp_path: Path) -> None:
     )[0]
 
     assert item.refinement_id == result[0].refinement.id
-    assert item.occurrence_id.startswith(result[0].refinement.id)
+    assert item.event_id == result[0].event_id
+    assert item.occurrence_id.startswith(f"{item.event_id}:")
     assert item.title == "Open synth jam"
     assert item.text == "A participatory synth event."
     assert item.matching_score == 0.8

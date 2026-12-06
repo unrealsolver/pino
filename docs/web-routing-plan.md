@@ -22,7 +22,7 @@ The list-first direction holds up. Open posters directly from the list, and use
 event-title links for standalone details. Defer inline text expansion, panels,
 contextual routing, and swipe navigation.
 
-The current code still has the prerequisites identified in September:
+The September review identified these constraints:
 
 - `Refinement.id` is generated and `DatabaseStore.replace_refinements` deletes the
   previous rows. Neither that ID nor `(record_id, item_index)` is a durable public
@@ -45,35 +45,27 @@ classification, SSR migration, and scroll restoration into one implementation.
 
 ## Proposal A: public identity and city data
 
-The first detail page uses the current refinement ID. A refinement defines the
-published event and its dates, and can be wrong. The source record preserves
-what was captured and may describe several events. There is no independent,
-authoritative event to match against when a refinement changes.
+The first detail page used the refinement ID. A refinement defines the published
+event and dates and can be wrong. The source record preserves what was captured
+and may describe several events. Re-refinement has to reconcile new candidates
+with the current publication using that evidence.
 
-Re-refinement is expected to be rare. For an unambiguous correction, prefer
-retaining the ID when possible. For failed or broken items, losing the previous
-ID is an accepted limitation of the first version. Ambiguous replacements can
-leave an old link unavailable. They should never silently send it to a different
-event. Refinement-based links can therefore return 404 after replacement.
+### Durable event identity
 
-### Later durability work
-
-Re-refinement and its identity migration are deferred for the current iteration.
-Use the existing refinement UUID for event links and the first public detail pages.
-
-Introduce a durable public event entity, with a generated opaque ID and a separate
-association to source records/current refinements. That ID would replace the
-refinement ID in public links.
-Occurrences belong to an event; they are not separate identities for every list row.
+Step 4b adds a durable public event ID with a mapping to the current refinement
+and its source record. Existing links keep their UUIDs. Newly published events
+receive separate UUIDs. Occurrences belong to the same event across revisions.
+Full re-refinement and its approval workflow remain deferred.
 
 Start with source-local identity. Preserve associations on unambiguous reprocessing;
 do not derive public IDs from mutable titles, dates, location, or item positions.
 Cross-source duplicates may initially have separate public IDs. Later consolidation
 must preserve old URLs through aliases, not replace IDs silently.
 
-Review the [re-refinement rules and acceptance fixtures](refinements.md#durable-event-identity-and-re-refinement)
-before implementing the schema. Ambiguous candidates stay available for approval
-while the previous published revision remains visible.
+Step 4b follows the matching rules in the
+[re-refinement plan](refinements.md#durable-event-identity-and-re-refinement).
+Ambiguous candidates leave the previous publication visible. Retaining those
+candidates for approval belongs to the future re-refinement workflow.
 
 Add a manually maintained city registry (`country_code`, `city_slug`, IANA `timezone`).
 Initially use `lt/vilnius`; country is not UI language. Geographic scope is coarse and
@@ -104,7 +96,7 @@ browser lives at `/vilnius`. The linked proposal includes the implementation pla
 | `/lt` | Entry redirect to a supported inferred Lithuanian city, otherwise Vilnius |
 | `/vilnius` | Supported short route rendering the same city feed as `/lt/vilnius` |
 | `/lt/vilnius` | Explicit city feed; normalized lowercase country/city identifiers |
-| `/event/{refinement_id}` | First standalone detail page with the link lifetime described in Proposal A |
+| `/event/{event_id}` | Standalone detail page. Existing URLs use the UUID assigned during backfill. |
 | `/event/{title-slug}-{short-id}` | Accepted readable URL format for a future iteration, e.g. `/event/open-synth-jam-k7m4q9` |
 | `/event/` | Existing list during migration; compatibility redirect to Vilnius preserving filters |
 
@@ -123,7 +115,7 @@ data decision. IP matching needs a
 concrete data source; use the documented fallback in its absence. The city proposal
 distinguishes SPA navigation from real HTTP redirect/not-found integration.
 
-`GET /api/events/{refinement_id}` resolves without list filters, a current-date
+`GET /api/events/{event_id}` resolves without list filters, a current-date
 window, or list result limits. Return the normalized schedule and event bounds; bound any
 optional occurrence preview. Distinguish unknown IDs (404), explicitly withdrawn
 content (documented tombstone policy), and dependency failures (503).
@@ -211,9 +203,9 @@ records the conditions under which that order makes sense.
 | 3c | HTTP routing integration; optional IP matching | 3b + infrastructure routing contract | HTTP redirects/404s, query preservation, inference fallback |
 | Poster preview (accepted) | Open the existing event image over the list | Event image in the list | Mobile zoom, visible close, Escape, focus and scroll restoration, no detail request |
 | 2a | Identity reconciliation specification + fixtures | Identity policy decisions | Reordering/split/merge/removal behavior reviewed |
-| 2b (deferred, also called step 4b) | Durable event identity and migration | 2a | Migration and reprocessing invariants |
-| 4 | Standalone detail API + client page | Current refinement IDs for the first version; 2b for durable links | Direct/past/unlisted event access, true not-found state |
-| 5a | Python public event HTML experiment + metadata | Detail service from 4, using current refinement UUIDs | No-JS event HTML, status codes, fresh content, template packaging |
+| 2b (implemented as step 4b) | Durable event identity and migration | 2a | Preserve old links and match replacements without changing public IDs |
+| 4 | Standalone detail API + client page | 2b for durable links | Direct/past/unlisted event access, true not-found state |
+| 5a | Python public event HTML experiment + metadata | Detail service from 4 | No-JS event HTML, status codes, fresh content, template packaging |
 | 5b | Bounded public city HTML and SPA handoff | 3b + 5a experiment review | No duplicate content, crawlable links, deployment acceptance |
 | 6 | Browsing restoration after detail navigation | 4 | Realistic mobile/keyboard/history verification |
 

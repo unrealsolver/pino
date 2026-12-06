@@ -12,7 +12,7 @@ export function HiddenDayControl({
 }) {
   const hiddenIds = new Set(
     occurrences
-      .map((occurrence) => occurrence.event.refinement_id)
+      .map((occurrence) => occurrence.event.event_id)
       .filter((eventId) => hiddenEventIds.has(eventId))
   );
   if (hiddenIds.size === 0) {

@@ -31,7 +31,7 @@ class EventFilters:
 
 @dataclass(frozen=True)
 class MonthlyEvent:
-    refinement_id: str
+    event_id: str
     title: str
     location: str | None
     next_date: date
@@ -54,17 +54,18 @@ class EventService:
         self.repository = repository
         self.local_timezone = local_timezone or ZoneInfo(DEFAULT_SOURCE_TIMEZONE)
 
-    def get_event(self, refinement_id: str) -> EventDetail | None:
-        result = self.repository.get_event(refinement_id)
+    def get_event(self, event_id: str) -> EventDetail | None:
+        result = self.repository.get_event(event_id)
         if result is None:
             return None
-        record, refinement = result
+        record, refinement = result.record, result.refinement
         schedule = refinement.schedule
         city = resolve_city(refinement.city_id) if refinement.city_id else None
         timezone_name = city.timezone if city else _timezone_name(self.local_timezone)
         if schedule is not None:
             timezone_name = schedule["timezone"]
         return EventDetail(
+            event_id=result.event_id,
             refinement_id=refinement.id,
             record_id=record.id,
             source_event_id=record.external_id,
@@ -170,7 +171,7 @@ class EventService:
                 # bounds here without inferring opening hours or separate sessions.
                 occurrences = (
                     ProjectedOccurrence(
-                        refinement.id, refinement.relevant_from, refinement.relevant_to
+                        result.event_id, refinement.relevant_from, refinement.relevant_to
                     ),
                 )
             else:
@@ -180,7 +181,7 @@ class EventService:
                             refinement.schedule,
                             window_start=window_start,
                             window_end=window_end,
-                            key_prefix=refinement.id,
+                            key_prefix=result.event_id,
                         ),
                         key=lambda occurrence: occurrence.starts_at.astimezone(timezone.utc),
                     )
@@ -190,7 +191,7 @@ class EventService:
             next_start = max(window_start, occurrences[0].starts_at.astimezone(timezone.utc))
             events.append(
                 MonthlyEvent(
-                    refinement_id=refinement.id,
+                    event_id=result.event_id,
                     title=_event_title(result.record, refinement),
                     location=refinement.location,
                     next_date=next_start.astimezone(city_timezone).date(),
@@ -200,7 +201,7 @@ class EventService:
         events.sort(
             key=lambda event: (
                 max(window_start, event.occurrences[0].starts_at.astimezone(timezone.utc)),
-                event.refinement_id,
+                event.event_id,
             )
         )
         return events
@@ -288,12 +289,13 @@ def _to_event_items(
                 refinement.schedule,
                 window_start=window_start,
                 window_end=window_end,
-                key_prefix=refinement.id,
+                key_prefix=result.event_id,
             )
         ]
     else:
         occurrences = _expand_default_occurrences(
             refinement,
+            result.event_id,
             window_start,
             window_end,
             display_timezone=local_timezone,
@@ -301,6 +303,7 @@ def _to_event_items(
     return [
         EventItem(
             images=_event_images(record, media_public_url),
+            event_id=result.event_id,
             refinement_id=refinement.id,
             occurrence_id=occurrence_id,
             title=_event_title(record, refinement),
@@ -324,6 +327,7 @@ def _to_event_items(
 
 def _expand_default_occurrences(
     refinement: Refinement,
+    event_id: str,
     window_start: datetime,
     window_end: datetime,
     *,
@@ -335,7 +339,7 @@ def _expand_default_occurrences(
         if not (window_start <= relevant_from <= window_end):
             return []
         occurrence_key = relevant_from.strftime("%Y-%m-%dT%H%M%S")
-        return [(f"{refinement.id}:{occurrence_key}", relevant_from, None)]
+        return [(f"{event_id}:{occurrence_key}", relevant_from, None)]
 
     starts_at = max(relevant_from, window_start)
     ends_at = min(relevant_to, window_end)
@@ -346,7 +350,7 @@ def _expand_default_occurrences(
     ends_at = ends_at.astimezone(window_timezone)
     if starts_at.date() == ends_at.date():
         occurrence_key = starts_at.strftime("%Y-%m-%dT%H%M%S")
-        return [(f"{refinement.id}:{occurrence_key}", starts_at, ends_at)]
+        return [(f"{event_id}:{occurrence_key}", starts_at, ends_at)]
 
     occurrences: list[tuple[str, datetime, datetime | None]] = []
     first_day = _start_of_day(starts_at)
@@ -359,7 +363,7 @@ def _expand_default_occurrences(
         if occurrence_end >= occurrence_start:
             occurrence_key = day.strftime("%Y-%m-%d")
             occurrences.append(
-                (f"{refinement.id}:{occurrence_key}", occurrence_start, occurrence_end)
+                (f"{event_id}:{occurrence_key}", occurrence_start, occurrence_end)
             )
     return occurrences
 

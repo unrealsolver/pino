@@ -768,6 +768,12 @@ def test_reprocess_event_text_selects_published_occurrences_and_limits_writes(
             "occurrences": [{"start": "2027-03-20T19:00", "end": "2027-03-20T20:00"}],
         },
     )
+
+    def public_id(event: Refinement) -> str:
+        publication = store.get_event(event.id, by_refinement=True)
+        assert publication is not None
+        return publication.event_id
+
     client = StaticRefinementClient(json.dumps({
         "content_kind": "event",
         "city_id": "lt/vilnius",
@@ -779,10 +785,10 @@ def test_reprocess_event_text_selects_published_occurrences_and_limits_writes(
     main.refine(reprocess=True, only="summary,short_title", from_date="2026-12-01", dry_run=True)
 
     for event in (recurring, titled, january, march):
-        assert event.id in output.getvalue()
-    assert finished.id not in output.getvalue()
-    assert no_matching_day.id not in output.getvalue()
-    assert undated.id not in output.getvalue()
+        assert public_id(event) in output.getvalue()
+    assert public_id(finished) not in output.getvalue()
+    assert public_id(no_matching_day) not in output.getvalue()
+    assert public_id(undated) not in output.getvalue()
     assert not client.messages
     assert store.get_refinement(recurring.id) == recurring
 
@@ -792,13 +798,13 @@ def test_reprocess_event_text_selects_published_occurrences_and_limits_writes(
         reprocess=True, only="short_title", from_date="2026-12-01",
         through="2026-12-31", dry_run=True, limit=1,
     )
-    assert recurring.id in output.getvalue()
-    assert titled.id not in output.getvalue()
-    assert january.id not in output.getvalue()
-    assert march.id not in output.getvalue()
+    assert public_id(recurring) in output.getvalue()
+    assert public_id(titled) not in output.getvalue()
+    assert public_id(january) not in output.getvalue()
+    assert public_id(march) not in output.getvalue()
     assert not client.messages
 
-    main.refine(recurring.id, reprocess=True, only="summary,short_title")
+    main.refine(public_id(recurring), reprocess=True, only="summary,short_title")
     assert "candidate changes the published event facts" in output.getvalue()
     assert store.get_refinement(recurring.id) == recurring
 

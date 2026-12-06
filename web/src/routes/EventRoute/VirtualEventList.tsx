@@ -80,12 +80,12 @@ export function VirtualEventList({
               <EventLine
                 occurrence={item.occurrence}
                 timeZone={timeZone}
-                isHidden={hiddenEventIds.has(item.occurrence.event.refinement_id)}
+                isHidden={hiddenEventIds.has(item.occurrence.event.event_id)}
                 onOpenPoster={setPosterEvent}
                 onToggleHidden={() =>
-                  hiddenEventIds.has(item.occurrence.event.refinement_id)
-                    ? onShowEvent(item.occurrence.event.refinement_id)
-                    : onHideEvent(item.occurrence.event.refinement_id)
+                  hiddenEventIds.has(item.occurrence.event.event_id)
+                    ? onShowEvent(item.occurrence.event.event_id)
+                    : onHideEvent(item.occurrence.event.event_id)
                 }
               />
             )}

@@ -1,5 +1,6 @@
 export type EventItem = {
   images?: string[];
+  event_id: string;
   refinement_id: string;
   occurrence_id: string;
   title: string;
@@ -24,7 +25,7 @@ export type EventListResponse = {
 
 export type EventDetail = Pick<
   EventItem,
-  "refinement_id" | "title" | "source" | "url" | "location" | "category_scores"
+  "event_id" | "refinement_id" | "title" | "source" | "url" | "location" | "category_scores"
 > & {
   record_id: string;
   source_event_id: string | null;
@@ -241,10 +242,10 @@ export async function fetchEvents(
 }
 
 export async function fetchEvent(
-  refinementId: string,
+  eventId: string,
   options: { signal?: AbortSignal } = {}
 ): Promise<EventDetail | null> {
-  const response = await fetch(`/api/events/${encodeURIComponent(refinementId)}`, {
+  const response = await fetch(`/api/events/${encodeURIComponent(eventId)}`, {
     headers: { Accept: "application/json" },
     signal: options.signal
   });

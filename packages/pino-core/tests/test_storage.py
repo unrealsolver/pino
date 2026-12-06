@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from pino_llm import LLMUsage
 
 from pino_core import ChatMessage, DatabaseStore, MemoryEntry, Record, Refinement, SQLiteStore
+from pino_core.storage import EventIdentityConflict
 
 
 def test_database_store_normalizes_postgresql_url_to_psycopg(monkeypatch) -> None:
@@ -72,8 +73,9 @@ def test_postgresql_refinement_replacement_maintains_schedule_index(
         def __exit__(self, *args: object) -> None:
             return None
 
-        def execute(self, statement: object, parameters: object = None) -> None:
+        def execute(self, statement: object, parameters: object = None):
             executed.append((statement, parameters))
+            return SimpleNamespace(all=list)
 
         def commit(self) -> None:
             commits.append(True)
@@ -101,22 +103,24 @@ def test_postgresql_refinement_replacement_maintains_schedule_index(
     statements = [
         str(statement.compile(dialect=postgresql.dialect())) for statement, _parameters in executed
     ]
-    assert len(statements) == 4
-    assert statements[0].startswith("DELETE FROM refinements")
-    assert statements[1].startswith("UPDATE records SET")
-    assert executed[1][0].compile(dialect=postgresql.dialect()).params == {
+    assert len(statements) == 6
+    assert statements[0].startswith("UPDATE records SET")
+    assert executed[0][0].compile(dialect=postgresql.dialect()).params == {
         "refinement_ignored_at": None,
         "refinement_ignored_reason": None,
         "id_1": "record-1",
     }
-    assert statements[2].startswith("INSERT INTO refinements")
-    assert statements[3].startswith("INSERT INTO refinement_schedule_index")
-    assert "CAST(%(schedule_weekly_pattern)s AS INT4MULTIRANGE)" in statements[3]
-    assert executed[3][1] == {
+    assert "FOR UPDATE OF refinements" in statements[1]
+    assert statements[2].startswith("DELETE FROM refinements")
+    assert statements[3].startswith("INSERT INTO refinements")
+    assert statements[4].startswith("INSERT INTO refinement_schedule_index")
+    assert "CAST(%(schedule_weekly_pattern)s AS INT4MULTIRANGE)" in statements[4]
+    assert executed[4][1] == {
         "schedule_refinement_id": refinement.id,
         "schedule_timezone": "Europe/Vilnius",
         "schedule_weekly_pattern": "{[1140,1261)}",
     }
+    assert statements[5].startswith("INSERT INTO public_events")
     assert commits == [True]
 
 
@@ -238,7 +242,7 @@ def test_exact_schedule_filter_fills_pages_after_many_misses(monkeypatch) -> Non
         nonlocal consumed
         for candidate in [missed] * 225 + [matching]:
             consumed += 1
-            yield record, candidate
+            yield record, candidate, candidate.id
 
     monkeypatch.setattr(store, "_iter_relevant_candidates", candidates)
     timezone_info = ZoneInfo("Europe/Vilnius")
@@ -684,23 +688,23 @@ def test_refinement_city_round_trip_change_and_clear(tmp_path: Path) -> None:
 
     store.replace_refinements(
         inserted.record.id,
-        [Refinement(record_id=inserted.record.id, content_kind="event", city_id="lt/vilnius", refiner="test")],
+        [Refinement(record_id=inserted.record.id, city_id="lt/vilnius", refiner="test")],
     )
     assert store.list_refinements(inserted.record.id)[0].city_id == "lt/vilnius"
 
     store.replace_refinements(
         inserted.record.id,
-        [Refinement(record_id=inserted.record.id, content_kind="event", city_id=None, refiner="test")],
+        [Refinement(record_id=inserted.record.id, city_id=None, refiner="test")],
     )
     assert store.list_refinements(inserted.record.id)[0].city_id is None
 
     store.replace_refinements(
         inserted.record.id,
-        [Refinement(record_id=inserted.record.id, content_kind="event", city_id="lt/vilnius", refiner="test")],
+        [Refinement(record_id=inserted.record.id, city_id="lt/vilnius", refiner="test")],
     )
     store.replace_refinements(
         inserted.record.id,
-        [Refinement(record_id=inserted.record.id, content_kind="event", city_id="fixture/other", refiner="test")],
+        [Refinement(record_id=inserted.record.id, city_id="fixture/other", refiner="test")],
     )
     assert store.list_refinements(inserted.record.id)[0].city_id == "fixture/other"
 
@@ -714,7 +718,6 @@ def test_refinement_replacement_is_atomic_when_city_rows_fail(tmp_path: Path) ->
         [
             Refinement(
                 record_id=inserted.record.id,
-                content_kind="event",
                 summary="Original",
                 city_id="lt/vilnius",
                 refiner="test",
@@ -729,7 +732,6 @@ def test_refinement_replacement_is_atomic_when_city_rows_fail(tmp_path: Path) ->
                 Refinement(
                     record_id=inserted.record.id,
                     item_index=0,
-                    content_kind="event",
                     summary="Replacement",
                     city_id="fixture/other",
                     refiner="test",
@@ -737,7 +739,6 @@ def test_refinement_replacement_is_atomic_when_city_rows_fail(tmp_path: Path) ->
                 Refinement(
                     record_id=inserted.record.id,
                     item_index=0,
-                    content_kind="event",
                     summary="Duplicate",
                     city_id="fixture/other",
                     refiner="test",
@@ -748,6 +749,44 @@ def test_refinement_replacement_is_atomic_when_city_rows_fail(tmp_path: Path) ->
     refinement = store.list_refinements(inserted.record.id)[0]
     assert refinement.summary == "Original"
     assert refinement.city_id == "lt/vilnius"
+
+
+def test_public_ids_follow_matches_across_reordered_replacements(tmp_path: Path) -> None:
+    store = SQLiteStore(tmp_path / "pino.sqlite")
+    store.init_schema()
+    record = store.add_record(Record(kind="event", source="test", text="Two gigs")).record
+    occurrences = [{"start": "2026-06-10T18:00"}, {"start": "2026-06-11T18:00"}]
+    schedule = {
+        "version": 1, "kind": "occurrences", "timezone": "Europe/Vilnius",
+        "occurrences": occurrences,
+    }
+
+    def candidate(summary, index, dates=schedule):
+        return Refinement(
+            record_id=record.id, item_index=index, content_kind="event", summary=summary,
+            schedule=dates, refiner="test",
+        )
+
+    first, second = candidate("Synth jam", 0), candidate("Choir", 1)
+    store.replace_refinements(record.id, [first, second])
+    first_public = store.get_event(first.id, by_refinement=True)
+    second_public = store.get_event(second.id, by_refinement=True)
+    assert first_public and second_public
+    assert len({first_public.event_id, second_public.event_id, first.id, second.id}) == 4
+
+    refreshed_first = candidate(" SYNTH  jam ", 1, {**schedule, "occurrences": occurrences[::-1]})
+    refreshed_second = candidate("Choir", 0)
+    assert not store.replace_refinements(record.id, [refreshed_second], initial_only=True)
+    store.replace_refinements(record.id, [refreshed_second, refreshed_first])
+    assert store.get_event(first_public.event_id).refinement == refreshed_first
+    assert store.get_event(second_public.event_id).refinement == refreshed_second
+    assert store.get_refinement(first.id) is None
+
+    for rejected in ([], [candidate("Synth jam", 0), candidate("Synth jam", 1)]):
+        with pytest.raises(EventIdentityConflict, match="requires event identity approval"):
+            store.replace_refinements(record.id, rejected)
+        assert store.get_event(first_public.event_id).refinement == refreshed_first
+        assert store.get_event(second_public.event_id).refinement == refreshed_second
 
 
 def test_query_events_filters_city_before_scan_limit(tmp_path: Path) -> None:

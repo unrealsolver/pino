@@ -17,15 +17,15 @@ type EventNavigation = {
 };
 
 export function EventDetailRoute() {
-  const { refinementId = "" } = useParams();
+  const { eventId = "" } = useParams();
   const navigation = useLocation().state as EventNavigation | null;
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [refinementId]);
+  }, [eventId]);
 
   const query = useQuery({
-    queryKey: ["event", refinementId],
-    queryFn: ({ signal }) => fetchEvent(refinementId, { signal })
+    queryKey: ["event", eventId],
+    queryFn: ({ signal }) => fetchEvent(eventId, { signal })
   });
   const event = query.data;
   const cityPath = event?.city_id && /^[a-z]{2}\/[a-z0-9-]+$/.test(event.city_id)
@@ -138,6 +138,7 @@ export function EventDetailRoute() {
                 <DetailField label="Source kind" value={event.source_kind} />
                 <DetailField label="Source event ID" value={event.source_event_id} />
                 <DetailField label="Record ID" value={event.record_id} />
+                <DetailField label="Public event ID" value={event.event_id} />
                 <DetailField label="Refinement ID" value={event.refinement_id} />
                 <DetailField label="Published" value={formatDate(event.published_at, event.timezone)} />
                 <DetailField label="Captured" value={formatDate(event.captured_at, event.timezone)} />

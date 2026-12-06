@@ -701,6 +701,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 function event(overrides: Partial<EventItem> = {}): EventItem {
   return {
+    event_id: overrides.refinement_id ?? "event",
     refinement_id: overrides.refinement_id ?? "event",
     occurrence_id: "event:occurrence",
     title: "event",

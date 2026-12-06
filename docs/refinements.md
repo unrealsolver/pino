@@ -96,24 +96,26 @@ only after real examples prove that source-level scope is insufficient.
 
 ## Durable event identity and re-refinement
 
-**Drafted 2026-12-02 for step 4a. Full re-refinement is deferred.** The text
-refresh described below keeps the published schedule and UUID. The rules
-in this section are a reference for when Pino needs to revise event facts. The
+**Drafted 2026-12-02 for step 4a. Durable IDs implemented in step 4b.**
+The text refresh described below keeps the published schedule and public ID.
+Full re-refinement and its approval workflow are deferred. The
 [routing plan](web-routing-plan.md#proposal-a-public-identity-and-city-data)
 records the current detail URL and the later readable URL format.
 
 ### Identity and storage
 
-Keep a public event ID separate from its current refinement revision. Associate
-the public event with its source record and the refinement readers see. Seed
-each existing event with its current refinement UUID as the public ID so
-`/event/{uuid}` stays valid. Assign new events an opaque ID and keep that ID across
-approved revisions. Keep occurrence dates under the parent event. Backfill must
-be repeatable on SQLite and PostgreSQL, including for past events, and existing
-detail lookups must work during the transition. A later readable slug can use
-the same identity through a stable URL mapping.
+Migration `0007` adds `public_events`, which maps each public ID to its current
+refinement and through it to its source record. The backfill seeds existing
+events, including past events, with their current refinement UUID as the
+public ID. New events receive an independent UUID on publication. SSR, SPA
+links and occurrence keys use the public ID. The API also returns the current
+refinement ID for diagnostics.
 
-Store a re-refinement attempt separately from the active rows. Give a valid
+The storage layer preserves IDs on clear replacements and rejects ambiguous
+batches before changing the published set. The regular refine command still
+only publishes first-time extractions.
+
+When full re-refinement ships, store its attempts separately from the active rows. Give a valid
 candidate awaiting a decision the status `needs_approval` and retain its proposed
 batch. Use `failed` with a reason when extraction or validation fails. Normal
 first-time refinement keeps its existing ignore behavior for expected rejection
@@ -374,8 +376,8 @@ omitting eight occurrences. Fixture 052 preserved 15:00 in all six trials.
 ## Reprocess published event text
 
 Migration `0006` adds a nullable `short_title` to refinements. Existing rows keep
-their UUIDs and summaries. A missing short title leaves the UUID as the public
-link. New refinements store a short title when the model supplies two or three words.
+their UUIDs and summaries. New refinements store a short title when the model
+supplies two or three words. The public URL currently uses the event UUID.
 
 After upgrading, preview the selected refinements with:
 

@@ -79,7 +79,7 @@ export function EventRoute({ city }: { city: City }) {
   );
   const listRevision = useMemo(() => buildListRevision(listItems), [listItems]);
   const visibleEventCount = (
-    eventsQuery.data?.events.filter((event) => !hiddenEventIds.has(event.refinement_id)) ?? []
+    eventsQuery.data?.events.filter((event) => !hiddenEventIds.has(event.event_id)) ?? []
   ).length;
   const errorMessage = eventsQuery.error instanceof Error
     ? eventsQuery.error.message

@@ -88,18 +88,18 @@ def sitemap() -> Response:
     )
 
 
-@router.get("/event/{refinement_id}", response_class=HTMLResponse, include_in_schema=False)
+@router.get("/event/{event_id}", response_class=HTMLResponse, include_in_schema=False)
 def event_page(
-    refinement_id: str, request: Request,
+    event_id: str, request: Request,
     service: Annotated[EventService, Depends(get_event_service)],
 ) -> HTMLResponse:
-    event = service.get_event(refinement_id)
+    event = service.get_event(event_id)
     if event is None:
         return HTMLResponse(
             templates.get_template("event_detail.html").render(event=None), status_code=404
         )
 
-    canonical = f"{PUBLIC_ORIGIN}/event/{quote(event.refinement_id, safe='')}"
+    canonical = f"{PUBLIC_ORIGIN}/event/{quote(event.event_id, safe='')}"
     poster = next((image for image in event.images if _public_link(image, local=True)), None)
     city_timezone = ZoneInfo(event.timezone)
     explicit_dates = []
@@ -165,7 +165,7 @@ def city_listing(
             "browse_url": _day_link(day, city_timezone),
             "events": [
                 {
-                    "href": f"/event/{quote(event.refinement_id, safe='')}",
+                    "href": f"/event/{quote(event.event_id, safe='')}",
                     "title": event.title,
                     "location": event.location,
                     "occurrences": [

@@ -465,10 +465,13 @@ def test_replacement_replaces_output_without_double_counting_input_records(
     store: SQLiteStore,
 ) -> None:
     record = _add_record(store, external_id="replaced")
+    event = _refinement(record.id, item_index=0).model_copy(
+        update={"summary": "Concert", "relevant_from": AS_OF}
+    )
     _refine(
         store,
         record,
-        _refinement(record.id, item_index=0),
+        event,
         _refinement(record.id, item_index=1, content_kind="non_event"),
         _refinement(record.id, item_index=2, content_kind="unknown"),
     )
@@ -476,7 +479,7 @@ def test_replacement_replaces_output_without_double_counting_input_records(
     assert before.totals.ingestion.records_with_refinement_total == 1
     assert before.totals.refinement.refinement_items_total == 3
 
-    _refine(store, record, _refinement(record.id, item_index=0))
+    _refine(store, record, event)
     after = build_source_stats_report(store, as_of=AS_OF)
 
     assert after.totals.ingestion.records_total == 1

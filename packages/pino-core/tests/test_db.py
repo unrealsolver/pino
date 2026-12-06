@@ -6,7 +6,8 @@ from sqlalchemy import MetaData, create_engine, inspect, text
 
 from pino_core import db
 from pino_core.db import alembic_config, upgrade_database
-from pino_core.storage import metadata
+from pino_core.models import Record, Refinement
+from pino_core.storage import DatabaseStore, metadata, refinements_table
 
 
 def test_alembic_config_points_at_packaged_migrations(tmp_path: Path) -> None:
@@ -74,8 +75,32 @@ def test_upgrade_bootstraps_current_sqlite_schema(tmp_path: Path) -> None:
         assert actual_columns == set(table.columns.keys())
     with engine.begin() as connection:
         revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-    assert revision == "0006"
+    assert revision == "0007"
     assert "refinement_schedule_index" not in inspector.get_table_names()
+
+
+def test_public_identity_migration_preserves_existing_event_links(tmp_path: Path) -> None:
+    url = f"sqlite:///{tmp_path / 'pino.sqlite'}"
+    store = DatabaseStore(url)
+    upgrade_database(url, "0006", engine=store.engine)
+    record = store.add_record(Record(kind="event", source="test", text="Old listing")).record
+    old_event = Refinement(
+        record_id=record.id, content_kind="event", refiner="test",
+        relevant_from=datetime(2020, 1, 1, tzinfo=timezone.utc), short_title="Old Concert",
+    )
+    non_event = Refinement(record_id=record.id, item_index=1, refiner="test")
+    with store.engine.begin() as connection:
+        connection.execute(
+            refinements_table.insert(), [item.model_dump() for item in (old_event, non_event)]
+        )
+
+    for _ in range(2):
+        store.init_schema()
+        event = store.get_event(old_event.id)
+        assert event is not None
+        assert event.event_id == old_event.id
+        assert event.refinement == old_event
+        assert store.get_event(non_event.id) is None
 
 
 def test_upgrade_preserves_retained_memory_and_usage_tables(tmp_path: Path) -> None:

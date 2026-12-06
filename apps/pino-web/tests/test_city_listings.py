@@ -42,6 +42,9 @@ def test_published_city_listings_render_localized_html_and_group_occurrences(
         refiner="test",
     )
     store.replace_refinements(record.id, [event])
+    publication = store.get_event(event.id, by_refinement=True)
+    assert publication is not None
+    event_path = f"/event/{publication.event_id}"
 
     with TestClient(create_app(config=PinoConfig(), store=store)) as client:
         for language, heading, next_date in [
@@ -60,7 +63,7 @@ def test_published_city_listings_render_localized_html_and_group_occurrences(
             )
             assert {link["hreflang"] for link in page.select("link[rel=alternate]")} == {"lt", "en"}
             assert page.find("script") is None
-            event_links = page.select(f'a[href="/event/{event.id}"]')
+            event_links = page.select(f'a[href="{event_path}"]')
             assert len(event_links) == 1
             assert event_links[0].get_text() == title
             assert "A & B" in page.get_text()
@@ -71,12 +74,12 @@ def test_published_city_listings_render_localized_html_and_group_occurrences(
                 "date_to": ["2026-10-25T23:59:59.999000+02:00"],
             }
         assert client.get("/fr/vilnius").status_code == 404
-        detail = client.get(f"/event/{event.id}")
+        detail = client.get(event_path)
         assert detail.status_code == 200
         assert "7 November 2026" in detail.text
         assert BeautifulSoup(detail.text, "html.parser").find("script") is None
 
-        for path in ("/lt/vilnius", "/en/vilnius", f"/event/{event.id}"):
+        for path in ("/lt/vilnius", "/en/vilnius", event_path):
             production = client.get(f"https://pino.based.lt{path}")
             scripts = BeautifulSoup(production.text, "html.parser").select("head script")
             assert len(scripts) == 1
@@ -141,6 +144,7 @@ def test_public_detail_renders_past_schedule_and_poster(tmp_path: Path) -> None:
         record_id=record.id,
         content_kind="event",
         location="Gallery",
+        summary="Exhibition",
         schedule={
             "version": 1,
             "timezone": "Europe/Vilnius",
@@ -153,9 +157,12 @@ def test_public_detail_renders_past_schedule_and_poster(tmp_path: Path) -> None:
         refiner="test",
     )
     store.replace_refinements(record.id, [event])
+    publication = store.get_event(event.id, by_refinement=True)
+    assert publication is not None
+    event_path = f"/event/{publication.event_id}"
 
     with TestClient(create_app(config=PinoConfig(), store=store)) as client:
-        response = client.get(f"/event/{event.id}", headers={"host": "other.example"})
+        response = client.get(event_path, headers={"host": "other.example"})
         assert response.status_code == 200
         page = BeautifulSoup(response.text, "html.parser")
         assert page.h1.get_text() == "Exhibition"
@@ -163,7 +170,7 @@ def test_public_detail_renders_past_schedule_and_poster(tmp_path: Path) -> None:
         assert "Saturday · 12:00–16:00" in page.get_text()
         assert "2025-01-31" in page.get_text()
         assert page.select_one("link[rel=canonical]")["href"] == (
-            f"https://pino.based.lt/event/{event.id}"
+            f"https://pino.based.lt{event_path}"
         )
         assert page.img["src"] == f"/media/{poster}"
         assert page.select_one('meta[property="og:image"]')["content"] == (
@@ -172,6 +179,15 @@ def test_public_detail_renders_past_schedule_and_poster(tmp_path: Path) -> None:
         assert page.select_one("p.original").get_text() == record.text
         assert page.find("script") is None
         assert "javascript:" not in response.text
+
+        updated = Refinement.model_validate({
+            **event.model_dump(exclude={"id"}), "category_scores": {"art": 0.9},
+        })
+        store.replace_refinements(record.id, [updated])
+        assert client.get(event_path).status_code == 200
+        detail = client.get(f"/api/events/{publication.event_id}").json()
+        assert detail["event_id"] == publication.event_id
+        assert detail["refinement_id"] == updated.id
         missing = client.get("/event/unknown")
         assert missing.status_code == 404
         assert "Event not found" in missing.text
