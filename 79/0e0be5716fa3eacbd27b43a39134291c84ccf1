@@ -1,0 +1,81 @@
+apps/pino-cli/tests/test_main.py
+  s_28a646b9282ea6::t_726ff62f610f9d 771-776,788-791,801-804,807
+apps/pino-web/tests/test_city_listings.py
+  s_28a646b9282ea6::t_4050ffa68f6d7e 45-47,66,77,82,147,160-162,165,173,182-190
+docs/web-routing-plan.md
+  s_28a646b9282ea6::t_dbd8dfdcd2732a 25,48-51,53,55-58,65-68,99,118,206-208
+packages/pino-core/src/pino_core/storage.py
+  s_28a646b9282ea6::t_0b3fa0278e4181 17,58,163-175,261,264-268,272-275,733,753,774,776,807-808,839,855,860-869,871,877-899,906-916,918,1030-1033,1036,1038,1040,1044-1047,1495-1535
+web/src/cityEventUtils.test.ts
+  s_28a646b9282ea6::t_79b20dc3e40cce 81
+web/src/eventUtils.test.ts
+  s_28a646b9282ea6::t_cd765020b5049f 205
+web/src/routes/CityRoute.test.tsx
+  s_28a646b9282ea6::t_fa3a099e2113c3 704
+web/src/routes/EventRoute/EventLine.tsx
+  s_28a646b9282ea6::t_9a30e74710686e 91
+web/src/routes/EventRoute/EventRoute.test.tsx
+  s_28a646b9282ea6::t_ea7589a9a885ac 422
+web/src/routes/EventRoute/EventRoute.tsx
+  s_28a646b9282ea6::t_d88bf98f6b467b 82
+web/src/routes/EventRoute/HiddenDayControl.tsx
+  s_28a646b9282ea6::t_17c68161b58bb3 15
+web/src/routes/EventRoute/VirtualEventList.tsx
+  s_28a646b9282ea6::t_14df2ac664961d 83,86-88
+web/src/routes/EventRoute/utils.ts
+  s_28a646b9282ea6::t_04267c9f33f80f 15
+apps/pino-cli/src/pino_cli/main.py
+  s_28a646b9282ea6::t_d36639ae1657a7 237-238,245,247,251-252,266,268,270,274
+apps/pino-web/src/pino_web/repositories/events.py
+  s_28a646b9282ea6::t_b5763e0b9f23e9 5,12-13
+apps/pino-web/src/pino_web/routes/events.py
+  s_28a646b9282ea6::t_5cde3769b617bf 52,54,56
+apps/pino-web/src/pino_web/routes/listings.py
+  s_28a646b9282ea6::t_978ffb2bec86f5 91,93,96,102,168
+apps/pino-web/src/pino_web/schemas.py
+  s_28a646b9282ea6::t_8ecb57562a3bb9 11,29
+apps/pino-web/src/pino_web/services/events.py
+  s_28a646b9282ea6::t_1b1fdbe99ca9bb 34,57-58,61,68,174,184,194,204,292,298,306,330,342,353,366
+apps/pino-web/tests/test_app.py
+  s_28a646b9282ea6::t_f8a84e4c66c417 33,69-73,81,167-168
+apps/pino-web/tests/test_media_serving.py
+  s_28a646b9282ea6::t_d16881dd4c6ed3 26
+docs/public-event-routes-proposal.md
+  s_28a646b9282ea6::t_c81a9ec3e8c04e 18,49,51
+docs/refinements.md
+  s_28a646b9282ea6::t_0001f929689faa 99-101,107-112,114-118,379-380
+packages/pino-core/src/pino_core/migrations/versions/0007_add_public_events.py
+  s_28a646b9282ea6::t_b9465a1bfab0ee 1-36
+packages/pino-core/src/pino_core/refinement.py
+  s_28a646b9282ea6::t_9d3e2bc93c56ca 131-140
+packages/pino-core/tests/test_db.py
+  s_28a646b9282ea6::t_96df3ee0b364d3 9-10,78,82-105
+packages/pino-core/tests/test_stats.py
+  s_28a646b9282ea6::t_33ebe09701b54b 468-470,474,482
+packages/pino-core/tests/test_storage.py
+  s_28a646b9282ea6::t_55363c7dcf3684 15,76,78,106-108,113-118,123,245,691,697,703,707,754-791
+web/src/App.tsx
+  s_28a646b9282ea6::t_db2515f7b85986 16
+web/src/api.ts
+  s_28a646b9282ea6::t_9e7f2d4710fa31 3,28,245,248
+web/src/routes/EventDetailRoute.test.tsx
+  s_28a646b9282ea6::t_8d9552dc3ed7ed 16,51,60
+web/src/routes/EventDetailRoute.tsx
+  s_28a646b9282ea6::t_fbe04d3cb22134 20,24,27-28,141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "790e0be5716fa3eacbd27b43a39134291c84ccf1",
+  "prompts": {},
+  "sessions": {
+    "s_28a646b9282ea6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18424-a2cb-79f0-b786-563e42522406",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
