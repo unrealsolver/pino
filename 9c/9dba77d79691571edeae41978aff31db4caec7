@@ -1,0 +1,57 @@
+apps/pino-cli/tests/test_main.py
+  s_28a646b9282ea6::t_ba5fbb90cf034f 807-824,829,832-834,836-839,844-849,852,855-880
+docs/public-event-routes-proposal.md
+  s_28a646b9282ea6::t_8daadcc4ccc8ff 17-18,49
+docs/refinements.md
+  s_28a646b9282ea6::t_1b24f732e24a78 380-382,398-407
+docs/web-routing-plan.md
+  s_28a646b9282ea6::t_d4e86f2ab764d4 99-100,103-108
+apps/pino-cli/src/pino_cli/main.py
+  s_28a646b9282ea6::t_34ac82bc603f80 48,236,246,248-251,254-255,271-276,278-289,291-292,295-301,719-722
+apps/pino-web/src/pino_web/routes/listings.py
+  s_28a646b9282ea6::t_5b3d3b5767c286 95,102-105,171
+apps/pino-web/src/pino_web/schemas.py
+  s_28a646b9282ea6::t_ccbb4597fad55a 12,16,32,39
+apps/pino-web/src/pino_web/services/events.py
+  s_28a646b9282ea6::t_00bc4d8877fcf2 5,13,36,71,78,199,312,316,335-338
+apps/pino-web/src/pino_web/templates/event_detail.html
+  s_28a646b9282ea6::t_c065e2051e43c5 64-65
+apps/pino-web/tests/test_city_listings.py
+  s_28a646b9282ea6::t_76ad4a32760190 35,48-49,150,165-166,169-171,176-177,194,197-199
+packages/pino-core/src/pino_core/migrations/versions/0008_add_readable_event_urls.py
+  s_28a646b9282ea6::t_1da70bc41146c4 1-40
+packages/pino-core/src/pino_core/models.py
+  s_28a646b9282ea6::t_737c6ef5d8b6d0 37,159-161
+packages/pino-core/src/pino_core/refinement.py
+  s_28a646b9282ea6::t_1756766bf6f65f 4,58-61,176,181,184-190,192-196,198-206,208,427-446
+packages/pino-core/src/pino_core/storage.py
+  s_28a646b9282ea6::t_eedc783d617adb 6,9,11,40,51,170-171,179,271,740,760,781,815,846,862,914,919-922,925,933-935,937-947,949-950,960-985,987,1074-1078,1081,1085,1091-1094,1096,1544-1578
+packages/pino-core/tests/test_db.py
+  s_28a646b9282ea6::t_2d34d5ff86d748 78,102-103
+packages/pino-core/tests/test_storage.py
+  s_28a646b9282ea6::t_0c42128969663b 69,81-84,250,759-775
+web/src/api.ts
+  s_28a646b9282ea6::t_e8927b8324ce93 4,8,30
+web/src/routes/EventDetailRoute.test.tsx
+  s_28a646b9282ea6::t_61e4e0e88e9906 17,23,53,61,63-65
+web/src/routes/EventDetailRoute.tsx
+  s_28a646b9282ea6::t_1ccfaed9b69a0c 141
+web/src/routes/EventRoute/EventLine.tsx
+  s_28a646b9282ea6::t_ff19bc72366265 91,133-134,136
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9c9dba77d79691571edeae41978aff31db4caec7",
+  "prompts": {},
+  "sessions": {
+    "s_28a646b9282ea6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18424-a2cb-79f0-b786-563e42522406",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
