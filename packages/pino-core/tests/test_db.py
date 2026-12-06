@@ -75,7 +75,7 @@ def test_upgrade_bootstraps_current_sqlite_schema(tmp_path: Path) -> None:
         assert actual_columns == set(table.columns.keys())
     with engine.begin() as connection:
         revision = connection.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-    assert revision == "0007"
+    assert revision == "0008"
     assert "refinement_schedule_index" not in inspector.get_table_names()
 
 
@@ -99,6 +99,8 @@ def test_public_identity_migration_preserves_existing_event_links(tmp_path: Path
         event = store.get_event(old_event.id)
         assert event is not None
         assert event.event_id == old_event.id
+        assert event.url_key == f"old-concert-{old_event.id.replace('-', '')[:10]}"
+        assert store.get_event(event.url_key) == event
         assert event.refinement == old_event
         assert store.get_event(non_event.id) is None
 

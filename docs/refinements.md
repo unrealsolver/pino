@@ -377,7 +377,9 @@ omitting eight occurrences. Fixture 052 preserved 15:00 in all six trials.
 
 Migration `0006` adds a nullable `short_title` to refinements. Existing rows keep
 their UUIDs and summaries. New refinements store a short title when the model
-supplies two or three words. The public URL currently uses the event UUID.
+supplies two or three words. Migration `0008` uses that title to assign a
+readable public URL. Later short-title edits preserve the first readable URL.
+Events awaiting a short title continue to use their UUID.
 
 After upgrading, preview the selected refinements with:
 
@@ -393,9 +395,16 @@ number selected. Running the same limited selection again starts from the same
 dates. Use `--dry-run` to list the selected UUIDs without model calls or writes.
 
 Remove `--dry-run` to update the selected fields. `--only` accepts `summary`,
-`short_title`, or both. If the source resolves to several items, the candidate
-disagrees with event facts, or a requested value is missing, Pino skips the
-update. Successful updates preserve the event UUID and all other fields.
+`short_title`, or both. Summary updates require the candidate to agree with
+published facts. A short-title-only update accepts a single event candidate
+whose title shares an identifying word with the published summary or source
+title. The published schedule, venue, city and IDs remain in place.
+
+Date-range runs exclude expected rejections already recorded for the same
+refinement and field selection, before applying `--limit`. Pass the event UUID
+explicitly to retry one. Provider and malformed-response errors remain
+retryable. `--debug` shows the old and new values when a summary update
+disagrees with published facts.
 
 ## Taxonomy
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, timezone, tzinfo
+from urllib.parse import quote
 from zoneinfo import ZoneInfo
 
 from pino_core.cities import City, resolve_city
@@ -9,7 +10,7 @@ from pino_core.config import PinoConfig
 from pino_core.dates import DEFAULT_SOURCE_TIMEZONE
 from pino_core.models import Record, Refinement
 from pino_core.schedules import ProjectedOccurrence, compile_weekly_pattern, expand_schedule
-from pino_core.storage import EventQueryResult
+from pino_core.storage import EventQueryResult, PublishedEvent
 from pino_web.repositories.events import EventRepository
 from pino_web.schemas import EventDetail, EventItem, EventListResponse
 
@@ -32,6 +33,7 @@ class EventFilters:
 @dataclass(frozen=True)
 class MonthlyEvent:
     event_id: str
+    event_path: str
     title: str
     location: str | None
     next_date: date
@@ -66,12 +68,14 @@ class EventService:
             timezone_name = schedule["timezone"]
         return EventDetail(
             event_id=result.event_id,
+            event_path=_event_path(result),
             refinement_id=refinement.id,
             record_id=record.id,
             source_event_id=record.external_id,
             source_kind=record.kind,
             title=_event_title(record, refinement),
             source_title=record.title,
+            short_title=refinement.short_title,
             summary=refinement.summary,
             text=record.text,
             source=record.source,
@@ -192,6 +196,7 @@ class EventService:
             events.append(
                 MonthlyEvent(
                     event_id=result.event_id,
+                    event_path=_event_path(result),
                     title=_event_title(result.record, refinement),
                     location=refinement.location,
                     next_date=next_start.astimezone(city_timezone).date(),
@@ -304,9 +309,11 @@ def _to_event_items(
         EventItem(
             images=_event_images(record, media_public_url),
             event_id=result.event_id,
+            event_path=_event_path(result),
             refinement_id=refinement.id,
             occurrence_id=occurrence_id,
             title=_event_title(record, refinement),
+            short_title=refinement.short_title,
             text=record.text,
             source=record.source,
             url=record.url,
@@ -323,6 +330,10 @@ def _to_event_items(
         )
         for occurrence_id, starts_at, ends_at in occurrences
     ]
+
+
+def _event_path(event: PublishedEvent) -> str:
+    return f"/event/{quote(event.url_key or event.event_id, safe='')}"
 
 
 def _expand_default_occurrences(

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal
@@ -52,6 +53,10 @@ class RefinementProgress:
 
 class RefinementResponseError(RuntimeError):
     """Raised when the model does not return a usable refinement item."""
+
+
+class TextReprocessRejected(RefinementResponseError):
+    """The candidate is ineligible for this text refresh."""
 
 
 _CONTENT_KINDS = {"event", "advertisement", "announcement", "non_event", "unknown"}
@@ -168,35 +173,39 @@ class RefinementService:
 
     def reprocess_event_text(
         self, record: Record, published: Refinement, *, fields: set[str]
-    ) -> None:
+    ) -> dict[str, str]:
         if not fields or not fields <= {"summary", "short_title"}:
             raise ValueError("choose summary, short_title, or both")
         siblings = self.store.list_refinements(record.id)
         if len(siblings) != 1 or siblings[0].id != published.id:
-            raise RefinementResponseError("source record does not resolve to one published item")
+            raise TextReprocessRejected("source record does not resolve to one published item")
 
         result = self.debug_refine_record(record)
-        if result.error or len(result.refinements) != 1:
-            raise RefinementResponseError(result.error or "expected one refinement")
+        title_only = fields == {"short_title"}
+        if result.error and not (title_only and result.qc.has_errors):
+            if _ignore_reason(result) is not None:
+                raise TextReprocessRejected(result.error)
+            raise RefinementResponseError(result.error)
+        if len(result.refinements) != 1:
+            raise TextReprocessRejected("expected one event candidate")
         candidate = result.refinements[0]
-        if (
-            candidate.content_kind != "event"
-            or candidate.city_id != published.city_id
-            or candidate.location != published.location
-            or candidate.schedule != published.schedule
-            or candidate.relevant_from != published.relevant_from
-            or candidate.relevant_to != published.relevant_to
-        ):
-            raise RefinementResponseError("candidate changes the published event facts")
+        if candidate.content_kind != "event":
+            raise TextReprocessRejected(f"expected an event candidate, got {candidate.content_kind}")
+        if not title_only:
+            _check_published_event_facts(published, candidate)
+        updates: dict[str, str] = {}
         for field in sorted(fields):
-            if not getattr(candidate, field):
-                raise RefinementResponseError(f"candidate lacks a valid {field}")
-        if not self.store.update_event_text(
-            published,
-            summary=candidate.summary if "summary" in fields else None,
-            short_title=candidate.short_title if "short_title" in fields else None,
-        ):
+            value = getattr(candidate, field)
+            if not value:
+                raise TextReprocessRejected(f"candidate lacks a valid {field}")
+            updates[field] = value
+        if title_only:
+            published_text = " ".join(filter(None, (published.summary, record.title)))
+            if not _title_words(updates["short_title"]) & _title_words(published_text):
+                raise TextReprocessRejected("short title shares no identifying words with the published event")
+        if not self.store.update_event_text(published, fields=fields, updates=updates):
             raise RefinementResponseError("publication changed during refinement")
+        return updates
 
     def debug_refine_record(self, record: Record) -> RefinementDebugResult:
         messages = self._record_messages(record)
@@ -413,6 +422,26 @@ def _ignore_reason(result: RefinementDebugResult) -> RefinementIgnoreReason | No
     if result.model_declined:
         return "model_declined"
     return None
+
+
+def _title_words(text: str) -> set[str]:
+    words = re.findall(r"[^\W\d_]{3,}", text.casefold())
+    return set(words) - {"and", "the", "event", "concert", "festival", "show", "live"}
+
+
+def _check_published_event_facts(published: Refinement, candidate: Refinement) -> None:
+    changed = {}
+    for field in ("city_id", "location", "schedule", "relevant_from", "relevant_to"):
+        before, after = getattr(published, field), getattr(candidate, field)
+        if before != after:
+            before_text = json.dumps(before, ensure_ascii=False, default=str)
+            after_text = json.dumps(after, ensure_ascii=False, default=str)
+            changed[field] = f"  {field}: {before_text} -> {after_text}"
+    if changed:
+        raise TextReprocessRejected(
+            f"candidate changes the published event facts ({', '.join(changed)})\n"
+            + "\n".join(changed.values())
+        )
 
 
 def _client_reasoning(client: LLMClient) -> str | None:

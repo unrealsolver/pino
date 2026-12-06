@@ -32,6 +32,7 @@ def test_published_city_listings_render_localized_html_and_group_occurrences(
         record_id=record.id,
         content_kind="event",
         city_id="lt/vilnius",
+        short_title="Muzika Vilniuje",
         location="A & B",
         schedule={
             "version": 1,
@@ -44,7 +45,8 @@ def test_published_city_listings_render_localized_html_and_group_occurrences(
     store.replace_refinements(record.id, [event])
     publication = store.get_event(event.id, by_refinement=True)
     assert publication is not None
-    event_path = f"/event/{publication.event_id}"
+    assert publication.url_key is not None
+    event_path = f"/event/{publication.url_key}"
 
     with TestClient(create_app(config=PinoConfig(), store=store)) as client:
         for language, heading, next_date in [
@@ -145,6 +147,7 @@ def test_public_detail_renders_past_schedule_and_poster(tmp_path: Path) -> None:
         content_kind="event",
         location="Gallery",
         summary="Exhibition",
+        short_title="Gallery Exhibition",
         schedule={
             "version": 1,
             "timezone": "Europe/Vilnius",
@@ -159,13 +162,19 @@ def test_public_detail_renders_past_schedule_and_poster(tmp_path: Path) -> None:
     store.replace_refinements(record.id, [event])
     publication = store.get_event(event.id, by_refinement=True)
     assert publication is not None
-    event_path = f"/event/{publication.event_id}"
+    assert publication.url_key and publication.url_key.startswith("gallery-exhibition-")
+    event_path = f"/event/{publication.url_key}"
 
     with TestClient(create_app(config=PinoConfig(), store=store)) as client:
+        legacy = client.get(f"/event/{publication.event_id}?utm_source=share", follow_redirects=False)
+        assert legacy.status_code == 308
+        assert legacy.headers["location"] == f"{event_path}?utm_source=share"
         response = client.get(event_path, headers={"host": "other.example"})
         assert response.status_code == 200
         page = BeautifulSoup(response.text, "html.parser")
         assert page.h1.get_text() == "Exhibition"
+        assert page.code.get_text() == publication.event_id
+        assert "Short title · Gallery Exhibition" in page.get_text()
         assert page.select_one('a[href="/vilnius"]').get_text() == "Browse all events"
         assert "Saturday · 12:00–16:00" in page.get_text()
         assert "2025-01-31" in page.get_text()
@@ -182,9 +191,12 @@ def test_public_detail_renders_past_schedule_and_poster(tmp_path: Path) -> None:
 
         updated = Refinement.model_validate({
             **event.model_dump(exclude={"id"}), "category_scores": {"art": 0.9},
+            "short_title": "Museum Gallery",
         })
         store.replace_refinements(record.id, [updated])
-        assert client.get(event_path).status_code == 200
+        assert client.get(event_path, follow_redirects=False).status_code == 200
+        assert client.get(f"/api/events/{publication.url_key}").json()["event_path"] == event_path
+        assert client.get(f"/event/wrong-{publication.url_key.rsplit('-', 1)[-1]}").status_code == 404
         detail = client.get(f"/api/events/{publication.event_id}").json()
         assert detail["event_id"] == publication.event_id
         assert detail["refinement_id"] == updated.id

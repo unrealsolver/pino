@@ -88,7 +88,7 @@ export function EventLine({
             <Text role="heading" aria-level={3} className={classes.breakAnywhere} miw={0} fw={600} lineClamp={2}>
               <Anchor
                 component={Link}
-                to={`/event/${encodeURIComponent(event.event_id)}`}
+                to={event.event_path ?? `/event/${encodeURIComponent(event.event_id)}`}
                 state={{
                   listPath: listLocation.pathname + listLocation.search + listLocation.hash,
                   startsAt: event.starts_at,
@@ -130,9 +130,10 @@ export function EventLine({
             </Group>
           )}
           <Text className={classes.breakAnywhere} mt="auto" pt="xs" size="xs" c="wood.6">
-            ID{" "}
+            {event.short_title && <>Short title · {event.short_title}{" · "}</>}
+            Public event ID{" · "}
             <Text component="span" inherit c="wood.7" className={classes.selectableId}>
-              {event.refinement_id}
+              {event.event_id}
             </Text>
           </Text>
         </Stack>

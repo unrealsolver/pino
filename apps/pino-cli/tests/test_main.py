@@ -804,27 +804,79 @@ def test_reprocess_event_text_selects_published_occurrences_and_limits_writes(
     assert public_id(march) not in output.getvalue()
     assert not client.messages
 
-    main.refine(public_id(recurring), reprocess=True, only="summary,short_title")
-    assert "candidate changes the published event facts" in output.getvalue()
-    assert store.get_refinement(recurring.id) == recurring
+    main.refine(public_id(recurring), reprocess=True, only="summary,short_title", debug=True)
+    skipped = output.getvalue()
+    assert "Ignored: candidate changes the published event facts (schedule, relevant_to)" in skipped
+    assert 'relevant_to: null -> "2026-12-28' in skipped
+    assert 'schedule: {"version": 1' in skipped
+    ignored = store.get_refinement(recurring.id)
+    assert ignored.model_dump(exclude={"debug"}) == recurring.model_dump(exclude={"debug"})
+    assert ignored.is_text_reprocess_ignored({"summary", "short_title"})
+
+    output.seek(0)
+    output.truncate()
+    main.refine(
+        reprocess=True, only="summary,short_title", from_date="2026-12-01",
+        dry_run=True, limit=1,
+    )
+    assert "Previously ignored: 1" in output.getvalue()
+    assert public_id(recurring) not in output.getvalue()
+    assert public_id(titled) in output.getvalue()
 
     response = json.loads(client.response)
     client.response = json.dumps({**response, "schedule": schedule, "short_title": None})
     main.refine(recurring.id, reprocess=True, only="summary")
-    updated = recurring.model_copy(update={"summary": "A weekly music session."})
+    updated = ignored.model_copy(update={"summary": "A weekly music session."})
     assert store.get_refinement(recurring.id) == updated
 
-    client.response = json.dumps({**response, "schedule": schedule, "summary": None})
+    output.seek(0)
+    output.truncate()
+    client.response = json.dumps({**response, "summary": None, "location": "Another venue"})
     main.refine(recurring.id, reprocess=True, only="short_title")
+    assert f"Event ID: {public_id(recurring)}" in output.getvalue()
+    assert 'Updated short_title: null -> "Weekly Music Session"' in output.getvalue()
+    published_with_title = store.get_event(public_id(recurring))
+    assert published_with_title.url_key.startswith("weekly-music-session-")
     assert store.get_refinement(recurring.id) == updated.model_copy(
         update={"short_title": "Weekly Music Session"}
     )
 
-    client.response = json.dumps({**response, "schedule": None})
+    client.response = json.dumps({**response, "schedule": schedule, "short_title": "Monday Music"})
+    main.refine(recurring.id, reprocess=True, only="short_title")
+    assert 'short_title: "Weekly Music Session" -> "Monday Music"' in output.getvalue()
+    assert store.get_event(public_id(recurring)).url_key == published_with_title.url_key
+
+    client.response = json.dumps({**response, "schedule": None, "short_title": "Undated Session"})
     main.refine(undated.id, reprocess=True, only="short_title")
     assert store.get_refinement(undated.id) == undated.model_copy(
-        update={"short_title": "Weekly Music Session"}
+        update={"short_title": "Undated Session"}
     )
+
+    client.response = '{"error": "Source describes multiple events"}'
+    main.refine(recurring.id, reprocess=True, only="short_title")
+    assert store.get_refinement(recurring.id).is_text_reprocess_ignored({"short_title"})
+    output.seek(0)
+    output.truncate()
+    client.messages.clear()
+    main.refine(
+        reprocess=True, only="short_title", from_date="2026-12-01",
+        through="2026-12-07", limit=1,
+    )
+    assert "Selected 1 published events." in output.getvalue()
+    assert "Previously ignored: 1" in output.getvalue()
+    assert "[1/1] Has a title" in output.getvalue()
+    assert "Has a title" in client.messages[-1].content
+
+    client.response = json.dumps({**response, "short_title": "Weekly Session"})
+    main.refine(recurring.id, reprocess=True, only="short_title")
+    retried = store.get_refinement(recurring.id)
+    assert retried.short_title == "Weekly Session"
+    assert not retried.is_text_reprocess_ignored({"short_title"})
+
+    client.response = json.dumps({**response, "short_title": "Ballet Gala"})
+    main.refine(recurring.id, reprocess=True, only="short_title")
+    assert "Ignored: short title shares no identifying words" in output.getvalue()
+    assert store.get_refinement(recurring.id).short_title == "Weekly Session"
 
     with pytest.raises(typer.BadParameter, match="choose summary"):
         main.refine(recurring.id, reprocess=True, only="schedule")

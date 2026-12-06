@@ -92,14 +92,17 @@ def sitemap() -> Response:
 def event_page(
     event_id: str, request: Request,
     service: Annotated[EventService, Depends(get_event_service)],
-) -> HTMLResponse:
+) -> Response:
     event = service.get_event(event_id)
     if event is None:
         return HTMLResponse(
             templates.get_template("event_detail.html").render(event=None), status_code=404
         )
 
-    canonical = f"{PUBLIC_ORIGIN}/event/{quote(event.event_id, safe='')}"
+    if event.event_path != f"/event/{quote(event_id, safe='')}":
+        query = f"?{request.url.query}" if request.url.query else ""
+        return RedirectResponse(f"{event.event_path}{query}", status_code=308)
+    canonical = f"{PUBLIC_ORIGIN}{event.event_path}"
     poster = next((image for image in event.images if _public_link(image, local=True)), None)
     city_timezone = ZoneInfo(event.timezone)
     explicit_dates = []
@@ -165,7 +168,7 @@ def city_listing(
             "browse_url": _day_link(day, city_timezone),
             "events": [
                 {
-                    "href": f"/event/{quote(event.event_id, safe='')}",
+                    "href": event.event_path,
                     "title": event.title,
                     "location": event.location,
                     "occurrences": [

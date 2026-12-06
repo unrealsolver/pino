@@ -9,9 +9,11 @@ from pydantic import BaseModel, ConfigDict, Field
 class EventItem(BaseModel):
     images: list[str] = Field(default_factory=list)
     event_id: str
+    event_path: str
     refinement_id: str
     occurrence_id: str
     title: str
+    short_title: str | None = None
     text: str = ""
     source: str
     url: str | None
@@ -27,12 +29,14 @@ class EventItem(BaseModel):
 
 class EventDetail(BaseModel):
     event_id: str
+    event_path: str
     refinement_id: str
     record_id: str
     source_event_id: str | None
     source_kind: str
     title: str
     source_title: str | None
+    short_title: str | None = None
     summary: str | None
     text: str
     source: str

@@ -3,10 +3,12 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Generator, Iterator, Sequence
 from contextlib import closing, contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+import re
 from typing import Any, cast as type_cast
+import unicodedata
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import (
@@ -35,7 +37,7 @@ from sqlalchemy import (
     select,
     update,
 )
-from sqlalchemy.dialects import postgresql
+from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.engine import Connection, Engine, make_url
 from sqlalchemy.orm import Session
 from sqlalchemy.sql.elements import ColumnElement
@@ -46,6 +48,7 @@ from pino_core.models import (
     QC_REJECTED_REFINER,
     REFINEMENT_IGNORE_REASONS,
     SOURCE_SYNC_FAILURE_STAGES,
+    TEXT_REPROCESS_IGNORED,
     ChatMessage,
     LLMUsageEvent,
     MemoryEntry,
@@ -164,6 +167,8 @@ public_events_table = Table(
     "public_events",
     metadata,
     Column("id", String, primary_key=True),
+    Column("short_id", String),
+    Column("url_title", Text),
     Column(
         "refinement_id",
         String,
@@ -171,6 +176,7 @@ public_events_table = Table(
         nullable=False,
         unique=True,
     ),
+    Index("ix_public_events_short_id", "short_id", unique=True),
 )
 
 source_cursors_table = Table(
@@ -262,6 +268,7 @@ class PublishedEvent:
     record: Record
     refinement: Refinement
     event_id: str
+    url_key: str | None = field(default=None, kw_only=True)
 
 
 @dataclass(frozen=True)
@@ -730,7 +737,7 @@ class DatabaseStore:
                 scan_limit=max(limit, min(scan_limit, _MAX_RELEVANT_SCAN)),
             )
         ) as candidates:
-            for record, refinement, _ in candidates:
+            for record, refinement, _, _ in candidates:
                 if not _refinement_matches_schedule(
                     refinement,
                     window_start=window_start,
@@ -750,7 +757,7 @@ class DatabaseStore:
         city_id: str | None = None,
         scan_limit: int,
         include_open_schedules: bool = False,
-    ) -> Generator[tuple[Record, Refinement, str], None, None]:
+    ) -> Generator[tuple[Record, Refinement, str, str | None], None, None]:
         start = refinements_table.c.relevant_from
         end = refinements_table.c.relevant_to
         in_window = and_(
@@ -771,7 +778,7 @@ class DatabaseStore:
             in_window = or_(in_window, recurrence_in_window)
         with Session(self.engine) as session:
             query = (
-                select(records_table, refinements_table, public_events_table.c.id)
+                select(records_table, refinements_table, public_events_table)
                 .join(refinements_table, records_table.c.id == refinements_table.c.record_id)
                 .join(public_events_table, public_events_table.c.refinement_id == refinements_table.c.id)
                 .where(refinements_table.c.content_kind == "event", in_window)
@@ -805,7 +812,7 @@ class DatabaseStore:
             )
             for row in result:
                 record, refinement = _record_with_refinement_from_row(row)
-                yield record, refinement, row._mapping[public_events_table.c.id]
+                yield record, refinement, row._mapping[public_events_table.c.id], _event_url_key(row)
 
     def query_events(
         self,
@@ -836,7 +843,7 @@ class DatabaseStore:
                 include_open_schedules=include_open_schedules,
             )
         ) as rows:
-            for record, refinement, event_id in rows:
+            for record, refinement, event_id, url_key in rows:
                 score = _matching_category_score(
                     refinement,
                     categories=categories,
@@ -852,7 +859,7 @@ class DatabaseStore:
                     window_end=window_end,
                 ):
                     continue
-                results.append(EventQueryResult(record, refinement, event_id, score))
+                results.append(EventQueryResult(record, refinement, event_id, score, url_key=url_key))
                 if limit is not None and len(results) >= limit:
                     break
         return results
@@ -904,16 +911,18 @@ class DatabaseStore:
                 if self.engine.dialect.name == "postgresql" and refinement.schedule is not None:
                     _insert_postgres_schedule_index(session, refinement)
             for event in events:
+                url_title = _event_url_title(event.short_title)
                 if event.id in retained:
                     session.execute(
                         update(public_events_table)
                         .where(public_events_table.c.id == retained[event.id])
-                        .values(refinement_id=event.id)
+                        .values(
+                            refinement_id=event.id,
+                            url_title=func.coalesce(public_events_table.c.url_title, url_title),
+                        )
                     )
                 else:
-                    session.execute(
-                        insert(public_events_table).values(id=new_id(), refinement_id=event.id)
-                    )
+                    _insert_public_event(session, event.id, url_title)
             session.commit()
         return True
 
@@ -921,18 +930,24 @@ class DatabaseStore:
         self,
         published: Refinement,
         *,
-        summary: str | None = None,
-        short_title: str | None = None,
+        fields: set[str],
+        updates: dict[str, str] | None = None,
+        ignored_reason: str | None = None,
     ) -> bool:
-        changes = {
-            field: value
-            for field, value in {"summary": summary, "short_title": short_title}.items()
-            if value is not None
-        }
-        if not changes:
-            raise ValueError("at least one event text field is required")
+        if not fields or not fields <= {"summary", "short_title"}:
+            raise ValueError("choose summary, short_title, or both")
+        if updates is None:
+            if not ignored_reason:
+                raise ValueError("an event text update or ignore reason is required")
+            changes = {"debug": refinements_table.c.debug}
+        else:
+            if updates.keys() != fields or ignored_reason is not None:
+                raise ValueError("updates must match the requested event text fields")
+            changes = updates
+        key = ",".join(sorted(fields))
         with self.engine.begin() as connection:
-            result = connection.execute(
+            # Lock the matching revision before merging its current dispositions.
+            debug = connection.execute(
                 update(refinements_table)
                 .where(
                     refinements_table.c.id == published.id,
@@ -942,8 +957,34 @@ class DatabaseStore:
                     refinements_table.c.refined_at == published.refined_at,
                 )
                 .values(**changes)
+                .returning(refinements_table.c.debug)
+            ).scalar_one_or_none()
+            if debug is None:
+                return False
+            if updates and (url_title := _event_url_title(updates.get("short_title"))):
+                connection.execute(
+                    update(public_events_table)
+                    .where(
+                        public_events_table.c.refinement_id == published.id,
+                        public_events_table.c.url_title.is_(None),
+                    )
+                    .values(url_title=url_title)
+                )
+            ignored = dict(debug.get(TEXT_REPROCESS_IGNORED, {}))
+            if ignored_reason is not None:
+                ignored[key] = ignored_reason
+            elif key in ignored:
+                del ignored[key]
+            else:
+                return True
+            if ignored:
+                debug[TEXT_REPROCESS_IGNORED] = ignored
+            else:
+                debug.pop(TEXT_REPROCESS_IGNORED, None)
+            connection.execute(
+                update(refinements_table).where(refinements_table.c.id == published.id).values(debug=debug)
             )
-        return result.rowcount == 1
+        return True
 
     def ignore_refinement(self, record_id: str, reason: RefinementIgnoreReason) -> bool:
         """Mark a record ignored only while it has no refinement row.
@@ -1030,21 +1071,29 @@ class DatabaseStore:
     def get_event(
         self, event_id: str, *, by_refinement: bool = False,
     ) -> PublishedEvent | None:
-        id_column = public_events_table.c.refinement_id if by_refinement else public_events_table.c.id
+        match = public_events_table.c.id == event_id
+        if by_refinement:
+            match = public_events_table.c.refinement_id == event_id
+        elif re.fullmatch(r"[a-f0-9]{10}|[a-f0-9]{32}", suffix := event_id.rsplit("-", 1)[-1]):
+            match = or_(match, public_events_table.c.short_id == suffix)
         with Session(self.engine) as session:
             row = session.execute(
-                select(records_table, refinements_table, public_events_table.c.id)
+                select(records_table, refinements_table, public_events_table)
                 .join(refinements_table, records_table.c.id == refinements_table.c.record_id)
                 .join(public_events_table, public_events_table.c.refinement_id == refinements_table.c.id)
                 .where(
-                    id_column == event_id,
+                    match,
                     refinements_table.c.content_kind == "event",
                 )
             ).first()
             if row is None:
                 return None
+            public_id = row._mapping[public_events_table.c.id]
+            url_key = _event_url_key(row)
+            if not by_refinement and event_id not in (public_id, url_key):
+                return None
             record, refinement = _record_with_refinement_from_row(row)
-            return PublishedEvent(record, refinement, row._mapping[public_events_table.c.id])
+            return PublishedEvent(record, refinement, public_id, url_key=url_key)
 
     def get_refinement(self, refinement_id: str) -> Refinement | None:
         with Session(self.engine) as session:
@@ -1490,6 +1539,41 @@ def _record_with_refinement_from_row(row: Any) -> tuple[Record, Refinement]:
         {column.name: mapping[column] for column in refinements_table.columns},
     )
     return record, refinement
+
+
+def _insert_public_event(session: Session, refinement_id: str, url_title: str | None) -> None:
+    event_id = new_id()
+    compact_id = event_id.replace("-", "")
+    dialect = postgresql if session.bind.dialect.name == "postgresql" else sqlite
+    statement = dialect.insert(public_events_table).values(
+        id=event_id, refinement_id=refinement_id, url_title=url_title
+    )
+    inserted = session.scalar(
+        statement.values(short_id=compact_id[:10])
+        .on_conflict_do_nothing(index_elements=[public_events_table.c.short_id])
+        .returning(public_events_table.c.id)
+    )
+    if inserted is None:
+        # A longer suffix preserves both spellings when a UUID prefix is already taken.
+        session.execute(statement.values(short_id=compact_id))
+
+
+def _event_slug(title: str) -> str:
+    normalized = unicodedata.normalize("NFKD", title.casefold())
+    letters = "".join(char for char in normalized if not unicodedata.combining(char))
+    return re.sub(r"[\W_]+", "-", letters).strip("-")[:72].rstrip("-")
+
+
+def _event_url_title(short_title: str | None) -> str | None:
+    return short_title.strip() if short_title and _event_slug(short_title) else None
+
+
+def _event_url_key(row: Any) -> str | None:
+    title = row._mapping[public_events_table.c.url_title]
+    short_id = row._mapping[public_events_table.c.short_id]
+    if title and short_id and (slug := _event_slug(title)):
+        return f"{slug}-{short_id}"
+    return None
 
 
 def _match_public_events(

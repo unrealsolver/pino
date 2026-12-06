@@ -14,11 +14,13 @@ afterEach(() => {
 it("opens a direct event URL and shows its schedule index without loading the list", async () => {
   const event: EventDetail = {
     event_id: "event-1",
+    event_path: "/event/monday-synth-jam-0123456789",
     refinement_id: "refinement-1",
     record_id: "record-1",
     source_event_id: null,
     source_kind: "event",
     title: "Synth jam",
+    short_title: "Monday Synth Jam",
     source_title: null,
     summary: "Synth jam",
     text: "A Monday session.",
@@ -48,7 +50,7 @@ it("opens a direct event URL and shows its schedule index without loading the li
 
   render(
     <AppProviders queryClient={new QueryClient()}>
-      <MemoryRouter initialEntries={["/event/event-1"]}>
+      <MemoryRouter initialEntries={["/event/monday-synth-jam-0123456789"]}>
         <AppRoutes />
       </MemoryRouter>
     </AppProviders>
@@ -56,6 +58,9 @@ it("opens a direct event URL and shows its schedule index without loading the li
 
   expect(await screen.findByRole("heading", { name: "Synth jam" })).toBeInTheDocument();
   expect(screen.getByText("A Monday session.")).toBeInTheDocument();
+  expect(screen.getByText(/Monday Synth Jam/)).toBeInTheDocument();
   expect(screen.getByText("{[1140,1261)}")).toBeInTheDocument();
-  expect(fetchMock).toHaveBeenCalledExactlyOnceWith("/api/events/event-1", expect.anything());
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+    "/api/events/monday-synth-jam-0123456789", expect.anything()
+  );
 });

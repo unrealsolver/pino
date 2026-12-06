@@ -14,8 +14,8 @@ Use **city listings** in project discussions and **Events in Vilnius** or **Reng
 | `/{language}` | `/lt`, `/en` | Temporarily redirect to Vilnius in that language. Revisit the city chooser when more cities are published. |
 | `/{language}/{city}` | `/lt/vilnius`, `/en/vilnius` | First slice. Upcoming city listings with chronological sections, including both weekends and the weekdays between them. |
 | `/{language}/event/{title-slug}-{short-id}` | `/en/event/open-synth-jam-k7m4q9`, `/lt/event/open-synth-jam-k7m4q9` | Later. A localized detail page using the previously accepted single-segment event key. Keep the slug and ID shared across languages and stable through corrections. |
-| `/event/{title-slug}-{short-id}` | `/event/open-synth-jam-k7m4q9` | Later. Language-neutral share link. Once localized pages exist, the proposed behavior is to redirect temporarily to a published default language so the link can survive changes in language availability. |
-| `/event/{event_id}` | `/event/{uuid}` | Server-rendered detail on direct visits. Existing URLs keep their UUIDs through the public ID backfill. |
+| `/event/{title-slug}-{short-id}` | `/event/open-synth-jam-dc24495b93` | Current language-neutral share link for events with a short title. |
+| `/event/{event_id}` | `/event/{uuid}` | Existing UUID link. Direct visits redirect to the readable page when one exists. |
 | `/sitemap.xml` | `/sitemap.xml` | Lists both published city editions. Individual detail pages are linked from the listings. |
 | `/robots.txt` | `/robots.txt` | Advertises the sitemap. |
 
@@ -46,7 +46,7 @@ A published city with temporarily empty listings can still show the requested da
 | `/vilnius` | SPA city browser | Keep it as the interactive Vilnius route and link to it from the public listing. |
 | `/lt/vilnius` | Former country-qualified alias for the SPA city browser | Render the Lithuanian public listing. Requests containing an existing browser filter receive a temporary redirect to `/vilnius` with the entire query intact. |
 | `/vilnius?date_from=…&date_to=…` | Shareable browser filters. The browser also supports `category`, `min_score`, and `q`. | Use these links for browsing a period. Reserve indexable URLs for published listing pages. |
-| `/event/{event_id}` | Stable event detail URL | Direct visits open the public HTML. Navigation inside the SPA can use the interactive detail view at the same URL. |
+| `/event/{event_id}`, `/event/{title-slug}-{short-id}` | Stable event detail URLs | Both resolve to the same event. Listings use the readable URL when available, and direct UUID visits redirect to it. |
 | `/status` | SPA status page | Keep as an operational page. |
 | `/api/events`, `/api/events/{event_id}`, `/api/cities`, `/api/stats`, `/api/health` | Backend JSON and health endpoints | The list and detail include the public event ID and the current refinement ID. Public HTML uses the same event and schedule logic. |
 | `/assets/{path}`, `/media/{path}` | Static frontend files and event media under the configured media prefix | Keep the existing asset and media routing. |

@@ -45,7 +45,7 @@ from pino_core.db import (
 from pino_core.dates import DEFAULT_SOURCE_TIMEZONE
 from pino_core.pipeline import CheckProgress
 from pino_core.media import MediaStore
-from pino_core.refinement import RefinementResponseError
+from pino_core.refinement import RefinementResponseError, TextReprocessRejected
 from pino_core.sources import MediaSourceAdapter
 from pino_core.schedule_evaluation import (
     ScheduleEvalProgress,
@@ -233,6 +233,7 @@ def _run_reprocess(
     config = get_config(config_path)
     store = DatabaseStore(config.storage.database_url())
     require_current_schema(store.engine)
+    previously_ignored = 0
     if selected_id is not None:
         event_id = normalize_refinement_debug_id(selected_id)
         event = store.get_event(event_id) or store.get_event(event_id, by_refinement=True)
@@ -242,11 +243,16 @@ def _run_reprocess(
     else:
         assert window is not None
         start, end = window
-        selected = store.query_events(
+        matches = store.query_events(
             window_start=start, window_end=end, limit=None, include_open_schedules=True,
-        )[:limit]
+        )
+        eligible = [event for event in matches if not event.refinement.is_text_reprocess_ignored(fields)]
+        previously_ignored = len(matches) - len(eligible)
+        selected = eligible[:limit]
 
     console.print(f"Selected {len(selected)} published events.")
+    if previously_ignored:
+        console.print(Text(f"  Previously ignored: {previously_ignored}", style="dim"))
     if dry_run:
         for event in selected:
             console.print(plain_text(f"{event.event_id} {event.refinement.summary or ''}"))
@@ -262,17 +268,37 @@ def _run_reprocess(
         quality_check=build_refinement_qc(config.sources),
         model=llm_config.model,
     )
-    updated = 0
-    for event in selected:
+    updated = ignored = skipped = 0
+    for index, event in enumerate(selected, start=1):
+        label = event.refinement.summary or event.record.title or event.event_id
+        console.print(Text(f"[{index}/{len(selected)}] {_truncate_inline(label, 100)}", style="dim"))
+        if label != event.event_id:
+            console.print(Text(f"  Event ID: {event.event_id}", style="dim"))
         try:
-            service.reprocess_event_text(event.record, event.refinement, fields=fields)
+            updates = service.reprocess_event_text(event.record, event.refinement, fields=fields)
+        except TextReprocessRejected as exc:
+            reason = str(exc).splitlines()[0]
+            if store.update_event_text(event.refinement, fields=fields, ignored_reason=reason):
+                ignored += 1
+                console.print(Text(f"  Ignored: {reason}", style="yellow"))
+                if debug:
+                    for line in str(exc).splitlines()[1:]:
+                        console.print(Text(f"  {line}", style="dim"))
+            else:
+                skipped += 1
+                console.print(Text("  Skipped: publication changed during refinement", style="yellow"))
         except (LLMError, RefinementResponseError) as exc:
-            console.print(plain_text(f"Skipped {event.event_id}: {exc}"))
+            skipped += 1
+            console.print(Text(f"  Skipped: {exc}", style="yellow"))
         else:
             updated += 1
-            if debug:
-                console.print(plain_text(f"Updated {event.event_id}"))
-    console.print(f"Updated {updated}; skipped {len(selected) - updated}.")
+            if "short_title" in updates:
+                before = json_dumps_compact(event.refinement.short_title)
+                after = json_dumps_compact(updates["short_title"])
+                console.print(Text(f"  Updated short_title: {before} -> {after}", style="green"))
+            else:
+                console.print(Text("  Updated summary", style="green"))
+    console.print(f"Updated {updated} · Ignored {ignored} · Skipped {skipped}")
 
 
 def _reprocess_window(from_date: str, through: str | None) -> tuple[datetime, datetime | None]:
@@ -690,7 +716,10 @@ def resolve_refinement_debug_target(
     record = store.get_record(selected_id)
     if record is not None:
         return record, None, "record"
-    console.print(Text("Refinement or record id not found.", style="red"))
+    event = store.get_event(selected_id)
+    if event is not None:
+        return event.record, event.refinement, "event"
+    console.print(Text("Event, refinement, or record ID not found.", style="red"))
     raise typer.Exit(code=1)
 
 

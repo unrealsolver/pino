@@ -96,16 +96,16 @@ browser lives at `/vilnius`. The linked proposal includes the implementation pla
 | `/lt` | Entry redirect to a supported inferred Lithuanian city, otherwise Vilnius |
 | `/vilnius` | Supported short route rendering the same city feed as `/lt/vilnius` |
 | `/lt/vilnius` | Explicit city feed; normalized lowercase country/city identifiers |
-| `/event/{event_id}` | Standalone detail page. Existing URLs use the UUID assigned during backfill. |
-| `/event/{title-slug}-{short-id}` | Accepted readable URL format for a future iteration, e.g. `/event/open-synth-jam-k7m4q9` |
+| `/event/{event_id}` | Existing UUID link. Redirects to the readable page when one exists. |
+| `/event/{title-slug}-{short-id}` | Canonical standalone event page, e.g. `/event/open-synth-jam-dc24495b93`. |
 | `/event/` | Existing list during migration; compatibility redirect to Vilnius preserving filters |
 
-Use one path segment for the readable event URL. Derive the slug from the first
-few meaningful words of the refined title, and append a short random ID with a
-uniqueness check at write time. Store the slug on first assignment and reuse it
-after title corrections. City and year stay out of the URL. If title-derived
-slugs are regularly awkward in practice, the existing refinement pass can
-optionally supply a short label, with the title-derived slug as the fallback.
+Migration `0008` freezes each available short title for URLs and derives a
+unique suffix from the public UUID. The readable key uses the first 10
+hexadecimal characters of that UUID, extended on collision. Slugs lowercase
+the frozen title and normalize accents and punctuation. Events without a
+usable short title keep their UUID URL until a title is assigned. Later edits
+leave the readable key intact. SSR and SPA listings generate the same link.
 
 These route choices include the user's 2026-10-24 clarification: both short and
 country-qualified city URLs remain valid, with explicit short aliases for supported

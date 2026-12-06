@@ -34,6 +34,7 @@ QC_REJECTED_REFINER = "qc:rejected"
 RefinementIgnoreReason = Literal["model_declined", "qc_rejected"]
 
 REFINEMENT_IGNORE_REASONS: tuple[RefinementIgnoreReason, ...] = get_args(RefinementIgnoreReason)
+TEXT_REPROCESS_IGNORED = "text_reprocess_ignored"
 
 
 class RecordImage(BaseModel):
@@ -154,6 +155,9 @@ class Refinement(BaseModel):
     refiner: str
     refined_at: datetime = Field(default_factory=utc_now)
     debug: dict[str, Any] = Field(default_factory=dict)
+
+    def is_text_reprocess_ignored(self, fields: set[str]) -> bool:
+        return ",".join(sorted(fields)) in self.debug.get(TEXT_REPROCESS_IGNORED, {})
 
     @field_validator("relevant_from", "relevant_to", "refined_at")
     @classmethod

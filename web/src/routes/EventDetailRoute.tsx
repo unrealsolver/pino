@@ -138,6 +138,7 @@ export function EventDetailRoute() {
                 <DetailField label="Source kind" value={event.source_kind} />
                 <DetailField label="Source event ID" value={event.source_event_id} />
                 <DetailField label="Record ID" value={event.record_id} />
+                {event.short_title && <DetailField label="Short title" value={event.short_title} />}
                 <DetailField label="Public event ID" value={event.event_id} />
                 <DetailField label="Refinement ID" value={event.refinement_id} />
                 <DetailField label="Published" value={formatDate(event.published_at, event.timezone)} />

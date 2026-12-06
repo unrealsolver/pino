@@ -1,9 +1,11 @@
 export type EventItem = {
   images?: string[];
   event_id: string;
+  event_path?: string;
   refinement_id: string;
   occurrence_id: string;
   title: string;
+  short_title?: string | null;
   text?: string;
   source: string;
   url: string | null;
@@ -25,7 +27,7 @@ export type EventListResponse = {
 
 export type EventDetail = Pick<
   EventItem,
-  "event_id" | "refinement_id" | "title" | "source" | "url" | "location" | "category_scores"
+  "event_id" | "event_path" | "refinement_id" | "title" | "short_title" | "source" | "url" | "location" | "category_scores"
 > & {
   record_id: string;
   source_event_id: string | null;

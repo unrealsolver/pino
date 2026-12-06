@@ -66,6 +66,7 @@ def test_postgresql_refinement_replacement_maintains_schedule_index(
     class FakeSession:
         def __init__(self, engine: object) -> None:
             self.engine = engine
+            self.bind = engine
 
         def __enter__(self) -> FakeSession:
             return self
@@ -76,6 +77,10 @@ def test_postgresql_refinement_replacement_maintains_schedule_index(
         def execute(self, statement: object, parameters: object = None):
             executed.append((statement, parameters))
             return SimpleNamespace(all=list)
+
+        def scalar(self, statement: object) -> str:
+            self.execute(statement)
+            return "public-event"
 
         def commit(self) -> None:
             commits.append(True)
@@ -242,7 +247,7 @@ def test_exact_schedule_filter_fills_pages_after_many_misses(monkeypatch) -> Non
         nonlocal consumed
         for candidate in [missed] * 225 + [matching]:
             consumed += 1
-            yield record, candidate, candidate.id
+            yield record, candidate, candidate.id, None
 
     monkeypatch.setattr(store, "_iter_relevant_candidates", candidates)
     timezone_info = ZoneInfo("Europe/Vilnius")
@@ -749,6 +754,23 @@ def test_refinement_replacement_is_atomic_when_city_rows_fail(tmp_path: Path) ->
     refinement = store.list_refinements(inserted.record.id)[0]
     assert refinement.summary == "Original"
     assert refinement.city_id == "lt/vilnius"
+
+
+def test_readable_event_urls_survive_short_id_collision(tmp_path: Path, monkeypatch) -> None:
+    store = SQLiteStore(tmp_path / "pino.sqlite")
+    store.init_schema()
+    ids = ("69d64fef-b399-4936-80c9-e6a600b42450", "69d64fef-b300-4000-8000-000000000001")
+    generated = iter(ids)
+    monkeypatch.setattr("pino_core.storage.new_id", lambda: next(generated))
+    for text in ("First listing", "Second listing"):
+        record = store.add_record(Record(kind="event", source="test", text=text)).record
+        store.replace_refinements(
+            record.id,
+            [Refinement(record_id=record.id, content_kind="event", short_title="Energy exhibition", refiner="test")],
+        )
+
+    assert store.get_event("energy-exhibition-69d64fefb3").event_id == ids[0]
+    assert store.get_event(f"energy-exhibition-{ids[1].replace('-', '')}").event_id == ids[1]
 
 
 def test_public_ids_follow_matches_across_reordered_replacements(tmp_path: Path) -> None:
