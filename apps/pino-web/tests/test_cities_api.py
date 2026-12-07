@@ -276,6 +276,56 @@ def test_selected_city_missing_bounds_use_local_default_day_at_utc_boundary(
     assert response.events[0].starts_at == datetime(2026, 6, 10, 4, 30, tzinfo=timezone.utc)
 
 
+@pytest.mark.parametrize(
+    "until,expected",
+    [
+        (None, ["2026-06-10T16:00:00Z", "2026-06-17T16:00:00Z"]),
+        ("2026-06-11", ["2026-06-10T16:00:00Z"]),
+    ],
+)
+def test_city_feed_includes_weekly_recurrence_without_start_date(
+    tmp_path: Path, until: str | None, expected: list[str]
+) -> None:
+    store = SQLiteStore(tmp_path / "pino.sqlite")
+    store.init_schema()
+    record = store.add_record(Record(kind="event", source="test", text="Weekly session")).record
+    store.replace_refinements(
+        record.id,
+        [
+            Refinement(
+                record_id=record.id,
+                content_kind="event",
+                city_id="lt/vilnius",
+                schedule={
+                    "version": 1,
+                    "kind": "recurrence",
+                    "timezone": "Europe/Vilnius",
+                    "frequency": "weekly",
+                    "from": None,
+                    "until": until,
+                    "rules": [{"weekdays": ["wednesday"], "start": "19:00"}],
+                },
+                refiner="test",
+            )
+        ],
+    )
+
+    with TestClient(create_app(config=PinoConfig(), store=store)) as client:
+        response = client.get(
+            "/api/events",
+            params={
+                "city": "lt/vilnius",
+                "date_from": "2026-06-10",
+                "date_to": "2026-06-17T23:59:59+03:00",
+            },
+        )
+
+    assert response.status_code == 200
+    rows = response.json()["events"]
+    assert [row["starts_at"] for row in rows] == expected
+    assert all(row["relevant_from"] is None for row in rows)
+
+
 def test_schedule_timezone_keeps_occurrence_instant_when_city_timezone_differs(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

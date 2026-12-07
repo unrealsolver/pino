@@ -13,7 +13,7 @@ export type EventItem = {
   city_id?: string | null;
   starts_at: string;
   ends_at: string | null;
-  relevant_from: string;
+  relevant_from: string | null;
   relevant_to: string | null;
   category_scores: Record<string, number>;
   matching_score: number;

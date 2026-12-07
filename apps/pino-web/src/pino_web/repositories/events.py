@@ -31,6 +31,7 @@ class EventRepository:
             text_query=text_query,
             city_id=city_id,
             limit=limit,
+            include_open_schedules=True,
         )
 
     def query_monthly_events(

@@ -38,7 +38,10 @@ def test_published_city_listings_render_localized_html_and_group_occurrences(
             "version": 1,
             "timezone": "Europe/Vilnius",
             "kind": "occurrences",
-            "occurrences": [{"start": "2026-10-25T18:00"}, {"start": "2026-11-07T19:00"}],
+            "occurrences": [
+                {"start": "2026-10-25T18:00", "end": "2026-10-25T02:00"},
+                {"start": "2026-11-07T19:00"},
+            ],
         },
         refiner="test",
     )
@@ -78,6 +81,7 @@ def test_published_city_listings_render_localized_html_and_group_occurrences(
         assert client.get("/fr/vilnius").status_code == 404
         detail = client.get(event_path)
         assert detail.status_code == 200
+        assert "25 October 2026 · 18:00 – 26 October 2026 · 02:00" in detail.text
         assert "7 November 2026" in detail.text
         assert BeautifulSoup(detail.text, "html.parser").find("script") is None
 

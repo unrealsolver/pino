@@ -286,8 +286,6 @@ def _to_event_items(
 ) -> list[EventItem]:
     record = result.record
     refinement = result.refinement
-    if refinement.relevant_from is None:
-        raise ValueError("event query returned an undated refinement")
     if refinement.schedule is not None:
         occurrences = [
             (item.key, item.starts_at, item.ends_at)
@@ -322,7 +320,7 @@ def _to_event_items(
             city_id=refinement.city_id,
             starts_at=starts_at.astimezone(timezone.utc),
             ends_at=ends_at.astimezone(timezone.utc) if ends_at is not None else None,
-            relevant_from=refinement.relevant_from.astimezone(timezone.utc),
+            relevant_from=refinement.relevant_from,
             relevant_to=refinement.relevant_to.astimezone(timezone.utc)
             if refinement.relevant_to is not None
             else None,
@@ -347,6 +345,8 @@ def _expand_default_occurrences(
 ) -> list[tuple[str, datetime, datetime | None]]:
     relevant_from = refinement.relevant_from
     relevant_to = refinement.relevant_to
+    if relevant_from is None:
+        return []
     if relevant_to is None:
         if not (window_start <= relevant_from <= window_end):
             return []

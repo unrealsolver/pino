@@ -21,7 +21,7 @@ class EventItem(BaseModel):
     city_id: str | None = None
     starts_at: datetime
     ends_at: datetime | None
-    relevant_from: datetime
+    relevant_from: datetime | None
     relevant_to: datetime | None
     category_scores: dict[str, float]
     matching_score: float

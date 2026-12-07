@@ -431,6 +431,7 @@ def test_event_repository_delegates_to_store_query_events() -> None:
             "text_query": "jam",
             "city_id": None,
             "limit": 25,
+            "include_open_schedules": True,
         }
     ]
 

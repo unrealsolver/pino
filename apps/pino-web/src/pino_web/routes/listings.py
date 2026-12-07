@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse, Response
 from jinja2 import Environment, PackageLoader, select_autoescape
 from pino_core.cities import resolve_city
-from pino_core.schedules import ProjectedOccurrence
+from pino_core.schedules import ProjectedOccurrence, expand_schedule
 
 from pino_web.deps import get_event_service
 from pino_web.services.events import MONTHLY_LISTING_DAYS, EventService
@@ -106,14 +106,22 @@ def event_page(
     poster = next((image for image in event.images if _public_link(image, local=True)), None)
     city_timezone = ZoneInfo(event.timezone)
     explicit_dates = []
-    if event.schedule and event.schedule["kind"] == "occurrences":
-        for item in sorted(event.schedule["occurrences"], key=lambda item: item["start"]):
-            start = datetime.fromisoformat(item["start"]).replace(tzinfo=city_timezone)
-            end = item["end"]
-            stop = datetime.fromisoformat(end).replace(tzinfo=city_timezone) if end else None
-            explicit_dates.append(
-                _format_occurrence(ProjectedOccurrence("", start, stop), city_timezone, _event_date)
-            )
+    if (
+        event.schedule
+        and event.schedule["kind"] == "occurrences"
+        and event.relevant_from is not None
+        and event.relevant_to is not None
+    ):
+        occurrences = expand_schedule(
+            event.schedule,
+            window_start=event.relevant_from,
+            window_end=event.relevant_to,
+            key_prefix=event.event_id,
+        )
+        explicit_dates = [
+            _format_occurrence(occurrence, city_timezone, _event_date)
+            for occurrence in sorted(occurrences, key=lambda item: item.starts_at)
+        ]
     period = ""
     if event.relevant_from and not event.schedule:
         period = _format_occurrence(
