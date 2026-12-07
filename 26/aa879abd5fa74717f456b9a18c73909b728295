@@ -1,0 +1,27 @@
+apps/pino-web/src/pino_web/repositories/events.py
+  s_28a646b9282ea6::t_fee72d81568462 34
+apps/pino-web/src/pino_web/schemas.py
+  s_28a646b9282ea6::t_1ed982384ec5e9 24
+apps/pino-web/src/pino_web/services/events.py
+  s_28a646b9282ea6::t_a997674169d36a 323,348-349
+apps/pino-web/tests/test_city_listings.py
+  s_28a646b9282ea6::t_222248562a8b1a 41-44,84
+web/src/api.ts
+  s_28a646b9282ea6::t_46844fad25e3ee 16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "26aa879abd5fa74717f456b9a18c73909b728295",
+  "prompts": {},
+  "sessions": {
+    "s_28a646b9282ea6": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a18424-a2cb-79f0-b786-563e42522406",
+        "model": "unknown"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
