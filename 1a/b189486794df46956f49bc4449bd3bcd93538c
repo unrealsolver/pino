@@ -1,0 +1,23 @@
+web/src/App.tsx
+  s_a6e6add725cb98::t_a6d24a2ad564d1 6,17
+web/src/cityRoutes.ts
+  s_a6e6add725cb98::t_64857ec7fd5ebb 10-12
+web/src/routes/StatusRoute.tsx
+  s_a6e6add725cb98::t_32602984a07a9c 96-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1ab189486794df46956f49bc4449bd3bcd93538c",
+  "prompts": {},
+  "sessions": {
+    "s_a6e6add725cb98": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25330-5dc5-71c3-9fc1-afba74a57f34",
+        "model": "unknown"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
