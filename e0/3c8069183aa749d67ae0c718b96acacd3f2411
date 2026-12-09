@@ -1,0 +1,29 @@
+web/e2e/event-day-separator.spec.ts
+  s_a6e6add725cb98::t_630763bb3566ae 1-95
+web/src/routes/EventRoute/EventHeader.tsx
+  s_a6e6add725cb98::t_49542dc078d9fd 3,9,18,28-60,62
+web/src/routes/EventRoute/EventRoute.tsx
+  s_a6e6add725cb98::t_169f4fceb9102b 2,26,39-40,208,220-233,235-239,241-246,259-260
+web/src/routes/EventRoute/VirtualEventList.module.css
+  s_a6e6add725cb98::t_19f388702d0527 1-8,10
+web/src/routes/EventRoute/VirtualEventList.test.tsx
+  s_a6e6add725cb98::t_b7f7380149f7b8 58
+web/src/routes/EventRoute/VirtualEventList.tsx
+  s_a6e6add725cb98::t_ba9d86fd82b591 3-4,22-23,30-31,41-53,63,65,74,119-122,140-141,143-144,149-168,180,183-193
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e03c8069183aa749d67ae0c718b96acacd3f2411",
+  "prompts": {},
+  "sessions": {
+    "s_a6e6add725cb98": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25330-5dc5-71c3-9fc1-afba74a57f34",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
