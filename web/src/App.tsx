@@ -3,6 +3,7 @@ import { DatesProvider } from "@mantine/dates";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 
+import { ChangelogRoute } from "./routes/ChangelogRoute";
 import { CityRoute } from "./routes/CityRoute";
 import { EventDetailRoute } from "./routes/EventDetailRoute";
 import { StatusRoute } from "./routes/StatusRoute";
@@ -13,6 +14,7 @@ export function AppRoutes() {
     <Routes>
       {/* Explicit system route wins over the wildcard city handler. */}
       <Route path="/status" element={<StatusRoute />} />
+      <Route path="/changelog" element={<ChangelogRoute />} />
       <Route path="/app/event/:eventId" element={<EventDetailRoute />} />
       <Route path="*" element={<CityRoute />} />
     </Routes>

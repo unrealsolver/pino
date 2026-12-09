@@ -93,6 +93,9 @@ export function StatusRoute() {
                 </Text>
               </div>
               <Group gap="sm">
+                <Anchor component={Link} to="/changelog" size="sm">
+                  Changelog
+                </Anchor>
                 <Anchor component={Link} to="/app" size="sm">
                   Browse Vilnius events
                 </Anchor>

@@ -7,7 +7,9 @@ export const SHORT_CITY_ALIASES: Readonly<Record<string, string>> = {
 };
 
 /** System/entry paths win over any future short city alias with the same name. */
-export const RESERVED_PATH_SEGMENTS = new Set(["event", "app", "api", "media", "assets", "status"]);
+export const RESERVED_PATH_SEGMENTS = new Set([
+  "event", "app", "api", "media", "assets", "status", "changelog"
+]);
 
 export function cityBrowserPath(cityId?: string | null): string {
   const alias = Object.keys(SHORT_CITY_ALIASES).find((slug) => SHORT_CITY_ALIASES[slug] === cityId);
