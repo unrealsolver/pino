@@ -18,6 +18,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from pino_web.middleware import RateLimitMiddleware
 from pino_web.routes import router
 from pino_web.schemas import ErrorResponse
+from pino_web.version import release_version
 
 API_TIMEOUT_SECONDS = 10
 
@@ -38,7 +39,7 @@ def create_app(
         require_current_schema(resolved_store.engine)
     app = FastAPI(
         title="Pino Web API",
-        version="0.1.0",
+        version=release_version(),
         responses={
             400: {"model": ErrorResponse},
             429: {"model": ErrorResponse},
@@ -54,6 +55,10 @@ def create_app(
     async def database_error(request: Request, exc: SQLAlchemyError) -> JSONResponse:
         logging.getLogger(__name__).error("Database request failed", exc_info=exc)
         return JSONResponse(status_code=503, content={"detail": "Database unavailable"})
+
+    @app.get("/api/version")
+    def version() -> dict[str, str]:
+        return {"version": app.version}
 
     @app.get("/api/health", include_in_schema=False)
     def health() -> dict[str, str]:

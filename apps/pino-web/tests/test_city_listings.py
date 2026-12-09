@@ -15,6 +15,26 @@ from pino_core.storage import SQLiteStore
 from pino_web.app import create_app
 
 
+def test_release_version_is_shared_by_the_api_and_ssr(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    release = tmp_path / "release"
+    release.mkdir()
+    monkeypatch.setattr("pino_web.version.__file__", str(release / "pino_web" / "version.py"))
+    store = SQLiteStore(tmp_path / "pino.sqlite")
+
+    with TestClient(create_app(config=PinoConfig(), store=store)) as client:
+        assert client.get("/api/version").json() == {"version": "dev"}
+
+    manifest = release / "release.json"
+    manifest.write_text('{"version":"v1.2.3","commit":"private-to-the-manifest"}', encoding="utf-8")
+    with TestClient(create_app(config=PinoConfig(), store=store)) as client:
+        assert client.get("/api/version").json() == {"version": "v1.2.3"}
+        for path in ("/en/vilnius", "/event/missing"):
+            page = BeautifulSoup(client.get(path).text, "html.parser")
+            assert page.select_one('meta[name="pino-version"]')["content"] == "v1.2.3"
+
+
 def test_published_city_listings_render_localized_html_and_group_occurrences(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

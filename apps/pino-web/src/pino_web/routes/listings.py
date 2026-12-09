@@ -98,7 +98,10 @@ def event_page(
     event = service.get_event(event_id)
     if event is None:
         return HTMLResponse(
-            templates.get_template("event_detail.html").render(event=None), status_code=404
+            templates.get_template("event_detail.html").render(
+                event=None, app_version=request.app.version
+            ),
+            status_code=404,
         )
 
     if event.event_path != f"/event/{quote(event_id, safe='')}":
@@ -135,6 +138,7 @@ def event_page(
     return HTMLResponse(
         templates.get_template("event_detail.html").render(
             event=event,
+            app_version=request.app.version,
             canonical=canonical,
             poster=poster,
             poster_url=f"{PUBLIC_ORIGIN}{poster}" if poster and poster.startswith("/") else poster,
@@ -194,6 +198,7 @@ def city_listing(
     return HTMLResponse(
         templates.get_template("city_listing.html").render(
             language=language,
+            app_version=request.app.version,
             edition=edition,
             editions=EDITIONS,
             public_origin=PUBLIC_ORIGIN,

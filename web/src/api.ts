@@ -214,6 +214,16 @@ export async function fetchCities(
   return readJson<CityListResponse>(response);
 }
 
+export async function fetchVersion(
+  options: { signal?: AbortSignal } = {}
+): Promise<{ version: string }> {
+  const response = await fetch("/api/version", {
+    headers: { Accept: "application/json" },
+    signal: options.signal
+  });
+  return readJson<{ version: string }>(response);
+}
+
 export async function fetchEvents(
   cityId: string,
   filters: EventFilters,

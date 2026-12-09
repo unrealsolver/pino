@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="pino-version" content="{{ app_version }}">
   <title>{{ event.title if event else "Event not found" }} · Pino</title>
   {% if event %}
   {% if plausible %}{% include "plausible.html" %}{% endif %}
