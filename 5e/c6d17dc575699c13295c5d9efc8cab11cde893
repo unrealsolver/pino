@@ -1,0 +1,23 @@
+apps/pino-web/tests/test_city_listings.py
+  s_a6e6add725cb98::t_f9608d3b4b6177 104-107
+web/src/routes/StatusRoute.test.tsx
+  s_a6e6add725cb98::t_05f3a04434a05c 1-43
+web/src/routes/StatusRoute.tsx
+  s_a6e6add725cb98::t_42804f95f46517 27,52-55,85-90,103-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5ec6d17dc575699c13295c5d9efc8cab11cde893",
+  "prompts": {},
+  "sessions": {
+    "s_a6e6add725cb98": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25330-5dc5-71c3-9fc1-afba74a57f34",
+        "model": "unknown"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
