@@ -1,0 +1,19 @@
+web/src/changelog.ts
+  s_a6e6add725cb98::t_c84f3cd3f574c3 13-14,16-17,19-20,24,27-159,163-175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9569b7ed9ba283dac47657102a84e6aff1700470",
+  "prompts": {},
+  "sessions": {
+    "s_a6e6add725cb98": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25330-5dc5-71c3-9fc1-afba74a57f34",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
