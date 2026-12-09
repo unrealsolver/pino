@@ -1,0 +1,21 @@
+web/e2e/event-history.spec.ts
+  s_a6e6add725cb98::t_90bd3dee2fccf0 1-52
+web/playwright.config.ts
+  s_a6e6add725cb98::t_7860a836002fe8 1-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3a1b8e1f4314598394d95bf01f6f70dd7dbfcf25",
+  "prompts": {},
+  "sessions": {
+    "s_a6e6add725cb98": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25330-5dc5-71c3-9fc1-afba74a57f34",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
