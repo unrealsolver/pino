@@ -27,6 +27,18 @@ uv run pino-web --serve-media
 cd web && bun run dev
 ```
 
+For the opt-in browser test, run these commands from `web/` after installing dependencies.
+
+```sh
+bunx playwright install chromium
+bun run test:e2e
+```
+
+Playwright starts the local frontend on port 5174. It reads event data and public
+event pages from `https://pino.based.lt` by default. Set `PINO_DEV_BACKEND_URL` to
+use a different backend. The test needs enough upcoming Vilnius events for the
+feed to scroll and runs separately from `bun run test`.
+
 The development server mounts the media directory at the path in `public_url`
 (`/media` by default); Vite proxies `/media` to it. For a custom local prefix, update
 the Vite proxy too. Use a relative public URL in development. Production may use

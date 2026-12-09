@@ -165,6 +165,7 @@ ENV/
 env.bak/
 venv.bak/
 node_modules/
+/web/test-results/
 
 # Spyder project settings
 .spyderproject
