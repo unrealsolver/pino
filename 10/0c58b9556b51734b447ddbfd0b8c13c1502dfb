@@ -1,0 +1,23 @@
+web/src/routes/EventRoute/EventLine.tsx
+  s_a6e6add725cb98::t_27cac0fdc535aa 90
+web/src/routes/EventRoute/VirtualEventList.test.tsx
+  s_a6e6add725cb98::t_84df333c322275 1-83
+web/src/routes/EventRoute/VirtualEventList.tsx
+  s_a6e6add725cb98::t_8860b979f45f24 4,12-19,38-40,61-119,121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "100c58b9556b51734b447ddbfd0b8c13c1502dfb",
+  "prompts": {},
+  "sessions": {
+    "s_a6e6add725cb98": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25330-5dc5-71c3-9fc1-afba74a57f34",
+        "model": "unknown"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
