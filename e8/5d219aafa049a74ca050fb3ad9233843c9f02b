@@ -1,0 +1,25 @@
+web/src/routes/EventRoute/EventFiltersForm.tsx
+  s_a6e6add725cb98::t_08b35b997e5e80 1,3,6,9,36-45,53-86,88-96,98-128
+web/e2e/event-filters.spec.ts
+  s_a6e6add725cb98::t_313975f1f36fd1 1-31
+web/src/routes/EventRoute/EventFiltersForm.module.css
+  s_a6e6add725cb98::t_6d1dac17cf0489 1-5
+web/src/routes/EventRoute/EventHeader.tsx
+  s_a6e6add725cb98::t_69a65dfd196a7a 5-6,25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e85d219aafa049a74ca050fb3ad9233843c9f02b",
+  "prompts": {},
+  "sessions": {
+    "s_a6e6add725cb98": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25330-5dc5-71c3-9fc1-afba74a57f34",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
