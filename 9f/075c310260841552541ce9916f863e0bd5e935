@@ -1,0 +1,31 @@
+docs/public-event-routes-proposal.md
+  s_a6e6add725cb98::t_41935e0e6ad63d 21,31-32
+docs/web-routing-plan.md
+  s_a6e6add725cb98::t_df65ee1700ff7a 102,111-112,190-191
+web/src/routes/EventRoute/EventLine.tsx
+  s_a6e6add725cb98::t_31e20fa375be18 4,90-92
+web/src/routes/EventRoute/VirtualEventList.test.tsx
+  s_a6e6add725cb98::t_76eff68cc9aabd 22
+web/src/routes/EventRoute/VirtualEventList.tsx
+  s_a6e6add725cb98::t_8137bbe085f289 63
+web/e2e/event-history.spec.ts
+  s_a6e6add725cb98::t_ed326f7e7fbc85 3-6,9,39-41,58-73
+web/src/routes/EventDetailRoute.test.tsx
+  s_a6e6add725cb98::t_57890efe115936 76-78,90-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9f075c310260841552541ce9916f863e0bd5e935",
+  "prompts": {},
+  "sessions": {
+    "s_a6e6add725cb98": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25330-5dc5-71c3-9fc1-afba74a57f34",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
