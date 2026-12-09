@@ -1,0 +1,53 @@
+apps/pino-web/src/pino_web/routes/listings.py
+  s_a6e6add725cb98::t_60e6cc146e131f 62-64,71-74,160,216
+apps/pino-web/src/pino_web/templates/city_listing.html
+  s_a6e6add725cb98::t_181448a3dd7600 43
+apps/pino-web/src/pino_web/templates/event_detail.html
+  s_a6e6add725cb98::t_55e0bfb5a75f0f 27
+apps/pino-web/tests/test_city_listings.py
+  s_a6e6add725cb98::t_022b69d46f4c24 65,76,107,116-119,122,125,127,186
+docs/web-routing-plan.md
+  s_a6e6add725cb98::t_062a73a908d4fe 91,95-99,102,111-112
+web/index.html
+  s_a6e6add725cb98::t_8ed6d43abe485c 10-15
+web/src/cityRoutes.ts
+  s_a6e6add725cb98::t_22b4740bc67eb8 10-16,40-43,54
+web/src/routes/CityRoute.test.tsx
+  s_a6e6add725cb98::t_7e3f5ef33095e3 80,94-95,100,109,128,145,283-284,424,524,538,561,583
+web/src/routes/CityRoute.tsx
+  s_a6e6add725cb98::t_a27edd41ec6528 16,100
+web/src/routes/EventDetailRoute.test.tsx
+  s_a6e6add725cb98::t_9ba292e014f699 4,8,15-45,52,54,57,68-70,74-100
+web/src/routes/EventDetailRoute.tsx
+  s_a6e6add725cb98::t_38eac9be0d256a 7,10-11,30-31,50
+web/src/routes/EventRoute/EventLine.tsx
+  s_a6e6add725cb98::t_12d6e72173173b 9,89
+web/src/routes/StatusRoute.tsx
+  s_a6e6add725cb98::t_894a1fdb1de90a 86
+web/src/styles.css
+  s_a6e6add725cb98::t_b2eee77471656a 12-19
+web/vite.config.ts
+  s_a6e6add725cb98::t_4767403f19209e 11
+docs/public-event-routes-proposal.md
+  s_a6e6add725cb98::t_68d2065803039b 3,13-15,21,27-37,58-62
+web/src/App.tsx
+  s_a6e6add725cb98::t_0e5aafd4619470 16
+web/src/eventUtils.ts
+  s_a6e6add725cb98::t_30fcedc1e33275 28-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bc73c81de67900577ce8acf2d31e082bd992fbf0",
+  "prompts": {},
+  "sessions": {
+    "s_a6e6add725cb98": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25330-5dc5-71c3-9fc1-afba74a57f34",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Ruslan Panasiuk <ruslan.panasiuk@protonmail.com>"
+    }
+  }
+}
