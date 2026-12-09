@@ -87,6 +87,7 @@ export function EventLine({
             <Text role="heading" aria-level={3} className={classes.breakAnywhere} miw={0} fw={600} lineClamp={2}>
               <Anchor
                 href={publicEventPath(event)}
+                data-public-event-link
                 c="inherit"
                 fw="inherit"
               >
