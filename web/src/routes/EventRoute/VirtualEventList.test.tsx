@@ -55,7 +55,7 @@ it("restores the saved row using its new position after returning to the feed", 
   };
   const renderFeed = (items: VirtualListItem[]) => render(
     <MantineProvider>
-      <VirtualEventList items={items} timeZone="Europe/Vilnius" hiddenEventIds={new Set()}
+      <VirtualEventList items={items} headerHeight={0} controlsHeight={0} timeZone="Europe/Vilnius" hiddenEventIds={new Set()}
         onHideEvent={vi.fn()} onShowEvent={vi.fn()} />
     </MantineProvider>
   );

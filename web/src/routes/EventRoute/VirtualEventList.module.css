@@ -1,4 +1,13 @@
+.daySection {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow-anchor: none;
+}
+
 .dayHeader {
+  pointer-events: auto;
   display: grid;
   grid-template-columns: minmax(calc(var(--mantine-spacing-xl) * 3), max-content) max-content 1fr;
   align-items: center;

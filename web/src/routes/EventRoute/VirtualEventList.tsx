@@ -1,7 +1,7 @@
 import { Box, Paper, Text } from "@mantine/core";
 import classes from "./VirtualEventList.module.css";
-import { useWindowVirtualizer } from "@tanstack/react-virtual";
-import { useCallback, useLayoutEffect, useRef, useState, type MouseEvent } from "react";
+import { defaultRangeExtractor, useWindowVirtualizer, type Range } from "@tanstack/react-virtual";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 
 import type { EventItem } from "../../api";
 import { EventLine } from "./EventLine";
@@ -19,12 +19,16 @@ const restoredEntries = new WeakSet<object>();
 
 export function VirtualEventList({
   items,
+  headerHeight,
+  controlsHeight,
   timeZone,
   hiddenEventIds,
   onHideEvent,
   onShowEvent
 }: {
   items: VirtualListItem[];
+  headerHeight: number;
+  controlsHeight: number;
   timeZone: string;
   hiddenEventIds: Set<string>;
   onHideEvent: (eventId: string) => void;
@@ -34,6 +38,19 @@ export function VirtualEventList({
   const [posterEvent, setPosterEvent] = useState<EventItem | null>(null);
   const [scrollMargin, setScrollMargin] = useState(0);
   const getVirtualItemKey = useCallback((index: number) => items[index]?.key ?? index, [items]);
+  const dayIndexes = useMemo(() => items.flatMap((item, index) => item.type === "day" ? [index] : []), [items]);
+  const rangeExtractor = useCallback((range: Range) => {
+    const indexes = defaultRangeExtractor(range);
+    // Keep the current day's heading mounted even when its first event is far above the viewport.
+    for (let i = dayIndexes.length - 1; i >= 0; i--) {
+      const index = dayIndexes[i];
+      if (index <= range.startIndex) {
+        if (index < indexes[0]) indexes.unshift(index);
+        break;
+      }
+    }
+    return indexes;
+  }, [dayIndexes]);
   const updateScrollMargin = useCallback(() => {
     const list = listRef.current;
     if (!list) return;
@@ -43,9 +60,9 @@ export function VirtualEventList({
 
   useLayoutEffect(() => {
     updateScrollMargin();
-  });
+  }, [updateScrollMargin, headerHeight, controlsHeight]);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     window.addEventListener("resize", updateScrollMargin);
     return () => window.removeEventListener("resize", updateScrollMargin);
   }, [updateScrollMargin]);
@@ -54,6 +71,7 @@ export function VirtualEventList({
     count: items.length,
     estimateSize: (index) => (items[index]?.type === "day" ? 40 : 82),
     getItemKey: getVirtualItemKey,
+    rangeExtractor,
     overscan: 12,
     scrollMargin
   });
@@ -98,7 +116,10 @@ export function VirtualEventList({
         if (row && window.history.state === entry) {
           const rect = row.getBoundingClientRect();
           const offset = Math.min(position.offset, Math.max(0, rect.height - 1));
-          virtualizer.scrollToOffset(window.scrollY + rect.top + offset);
+          const top = items[index].type === "day"
+            ? row.parentElement?.getBoundingClientRect().top ?? rect.top
+            : rect.top;
+          virtualizer.scrollToOffset(window.scrollY + top + offset);
         }
         restoredEntries.add(entry);
       });
@@ -116,12 +137,34 @@ export function VirtualEventList({
     };
   }, [items, scrollMargin, virtualizer]);
 
+  const virtualRows = virtualizer.getVirtualItems();
+  const totalSize = virtualizer.getTotalSize();
   return (
-    <Box ref={listRef} pos="relative" w="100%" h={virtualizer.getTotalSize()} onClickCapture={rememberPosition}>
-      {virtualizer.getVirtualItems().map((virtualRow) => {
+    <Box ref={listRef} pos="relative" w="100%" h={totalSize} onClickCapture={rememberPosition}>
+      {virtualRows.map((virtualRow) => {
         const item = items[virtualRow.index];
         if (!item) {
           return null;
+        }
+        const top = virtualRow.start - scrollMargin;
+        if (item.type === "day") {
+          const nextDay = virtualRows.find((row) =>
+            row.index > virtualRow.index && items[row.index]?.type === "day"
+          );
+          // Each heading sticks within the height of its own day, so the next heading pushes it off.
+          const bottom = nextDay ? nextDay.start - scrollMargin : totalSize;
+          return (
+            <Box key={virtualRow.key} className={classes.daySection} style={{ top, height: bottom - top }}>
+              <Box pos="sticky" top={headerHeight} pb="xs" data-index={virtualRow.index} ref={virtualizer.measureElement}>
+                <Paper className={classes.dayHeader} withBorder p="xs" bg="wood.1" radius="sm">
+                  <Text component="h2" c="wood.9" size="sm" fw={700} m={0}>
+                    {item.day.label}
+                  </Text>
+                  <HiddenDayControl occurrences={item.day.events} hiddenEventIds={hiddenEventIds} />
+                </Paper>
+              </Box>
+            </Box>
+          );
         }
         return (
           <Box
@@ -134,29 +177,20 @@ export function VirtualEventList({
             data-index={virtualRow.index}
             ref={virtualizer.measureElement}
             style={{
-              transform: `translateY(${virtualRow.start - virtualizer.options.scrollMargin}px)`
+              transform: `translateY(${top}px)`
             }}
           >
-            {item.type === "day" ? (
-              <Paper className={classes.dayHeader} withBorder p="xs" bg="wood.1" radius="sm">
-                <Text component="h2" c="wood.9" size="sm" fw={700} m={0}>
-                  {item.day.label}
-                </Text>
-                <HiddenDayControl occurrences={item.day.events} hiddenEventIds={hiddenEventIds} />
-              </Paper>
-            ) : (
-              <EventLine
-                occurrence={item.occurrence}
-                timeZone={timeZone}
-                isHidden={hiddenEventIds.has(item.occurrence.event.event_id)}
-                onOpenPoster={setPosterEvent}
-                onToggleHidden={() =>
-                  hiddenEventIds.has(item.occurrence.event.event_id)
-                    ? onShowEvent(item.occurrence.event.event_id)
-                    : onHideEvent(item.occurrence.event.event_id)
-                }
-              />
-            )}
+            <EventLine
+              occurrence={item.occurrence}
+              timeZone={timeZone}
+              isHidden={hiddenEventIds.has(item.occurrence.event.event_id)}
+              onOpenPoster={setPosterEvent}
+              onToggleHidden={() =>
+                hiddenEventIds.has(item.occurrence.event.event_id)
+                  ? onShowEvent(item.occurrence.event.event_id)
+                  : onHideEvent(item.occurrence.event.event_id)
+              }
+            />
           </Box>
         );
       })}

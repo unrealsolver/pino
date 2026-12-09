@@ -1,5 +1,5 @@
 import { Alert, Button, Container, Group, Loader, Paper, Stack, Text } from "@mantine/core";
-import { useLocalStorage } from "@mantine/hooks";
+import { useElementSize, useLocalStorage } from "@mantine/hooks";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -23,6 +23,7 @@ import { VirtualEventList } from "./VirtualEventList";
 import { buildListRevision, buildVirtualListItems } from "./utils";
 
 type DateFieldErrors = { from?: string; to?: string };
+const BORDER_BOX = { box: "border-box" } as const;
 
 export function EventRoute({ city }: { city: City }) {
   const navigate = useNavigate();
@@ -35,6 +36,8 @@ export function EventRoute({ city }: { city: City }) {
     [searchParams, location.key, timeZone]
   );
   const [dateErrors, setDateErrors] = useState<DateFieldErrors>({});
+  const { ref: headerRef, height: headerHeight } = useElementSize<HTMLElement>(BORDER_BOX);
+  const { ref: controlsRef, height: controlsHeight } = useElementSize<HTMLDivElement>(BORDER_BOX);
 
   useEffect(() => {
     setDateErrors({});
@@ -202,6 +205,7 @@ export function EventRoute({ city }: { city: City }) {
       <Container size="xl" px="lg" py="lg">
         <Stack gap="md">
           <EventHeader
+            ref={headerRef}
             cityName={city.name}
             hasLoadedData={hasLoadedData}
             isFetching={eventsQuery.isFetching}
@@ -213,31 +217,33 @@ export function EventRoute({ city }: { city: City }) {
             onShowHiddenChange={setShowHidden}
           />
 
-          <EventFiltersForm
-            categories={categories}
-            filters={filters}
-            timeZone={timeZone}
-            dateFromError={dateErrors.from}
-            dateToError={dateErrors.to}
-            onCategoriesChange={(selected) => applyFilters({ ...filters, categories: selected })}
-            onScoreChange={(minScore) => applyFilters({ ...filters, minScore })}
-            onQueryChange={(query) => applyFilters({ ...filters, query }, { replace: true })}
-            onDateFromChange={changeDateFrom}
-            onDateToChange={changeDateTo}
-            onReset={resetFilters}
-          />
+          <Stack ref={controlsRef} gap="md">
+            <EventFiltersForm
+              categories={categories}
+              filters={filters}
+              timeZone={timeZone}
+              dateFromError={dateErrors.from}
+              dateToError={dateErrors.to}
+              onCategoriesChange={(selected) => applyFilters({ ...filters, categories: selected })}
+              onScoreChange={(minScore) => applyFilters({ ...filters, minScore })}
+              onQueryChange={(query) => applyFilters({ ...filters, query }, { replace: true })}
+              onDateFromChange={changeDateFrom}
+              onDateToChange={changeDateTo}
+              onReset={resetFilters}
+            />
 
-          {isInitialLoading && (
-            <Group justify="center" py="xl">
-              <Loader color="amber" />
-            </Group>
-          )}
+            {isInitialLoading && (
+              <Group justify="center" py="xl">
+                <Loader color="amber" />
+              </Group>
+            )}
 
-          {eventsQuery.isError && (
-            <Alert color="red" variant="light">
-              {errorMessage}
-            </Alert>
-          )}
+            {eventsQuery.isError && (
+              <Alert color="red" variant="light">
+                {errorMessage}
+              </Alert>
+            )}
+          </Stack>
 
           {hasLoadedData && days.length === 0 && (
             <Paper withBorder p="xl" bg="amber.0">
@@ -250,6 +256,8 @@ export function EventRoute({ city }: { city: City }) {
               <VirtualEventList
                 key={listRevision}
                 items={listItems}
+                headerHeight={headerHeight}
+                controlsHeight={controlsHeight}
                 timeZone={timeZone}
                 hiddenEventIds={hiddenEventIds}
                 onHideEvent={hideEvent}
