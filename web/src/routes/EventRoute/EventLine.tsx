@@ -1,6 +1,7 @@
 import { ActionIcon, Anchor, Badge, Group, Image, Paper, Progress, Stack, Text, ThemeIcon, Tooltip, UnstyledButton } from "@mantine/core";
 import classes from "./EventLine.module.css";
 import { ExternalLink, Eye, EyeOff, MapPin } from "lucide-react";
+import { Link } from "react-router-dom";
 
 import type { EventItem } from "../../api";
 import {
@@ -86,8 +87,9 @@ export function EventLine({
           <Group gap="xs" wrap="nowrap" align="start">
             <Text role="heading" aria-level={3} className={classes.breakAnywhere} miw={0} fw={600} lineClamp={2}>
               <Anchor
-                href={publicEventPath(event)}
-                data-public-event-link
+                component={Link}
+                to={`/app${publicEventPath(event)}`}
+                data-event-detail-link
                 c="inherit"
                 fw="inherit"
               >

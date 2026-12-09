@@ -19,7 +19,7 @@ vi.mock("@tanstack/react-virtual", () => ({
   useWindowVirtualizer: () => virtualizer
 }));
 vi.mock("./EventLine", () => ({
-  EventLine: () => <a href="/event/concert" data-public-event-link>Concert</a>
+  EventLine: () => <a href="/app/event/concert" data-event-detail-link>Concert</a>
 }));
 vi.mock("./PosterPreview", () => ({ PosterPreview: () => null }));
 
@@ -69,11 +69,8 @@ it("restores the saved row using its new position after returning to the feed", 
     key: "feed",
     pinoFeedScroll: { rowKey: "event:concert", offset: 16, scrollY: 216 }
   });
-  const savedEntry = window.history.state;
   feed.unmount();
 
-  // A fresh history entry object simulates the browser rebuilding the document on Back.
-  window.history.replaceState({ ...savedEntry }, "");
   vi.stubGlobal("scrollY", 0);
   renderFeed([{ type: "day", key: "day:2026-12-10", day: {
     key: "2026-12-10", label: "Thursday", events: []

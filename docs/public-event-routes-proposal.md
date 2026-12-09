@@ -18,7 +18,7 @@ Use **city listings** in project discussions and **Events in Vilnius** or **Reng
 | `/{language}/event/{title-slug}-{short-id}` | `/en/event/open-synth-jam-k7m4q9`, `/lt/event/open-synth-jam-k7m4q9` | Later. A localized detail page using the previously accepted single-segment event key. Keep the slug and ID shared across languages and stable through corrections. |
 | `/event/{title-slug}-{short-id}` | `/event/open-synth-jam-k7m4q9` | Current language-neutral share link for events with a short title. Earlier suffixes redirect to this format. |
 | `/event/{event_id}` | `/event/{uuid}` | Existing UUID link. Direct visits redirect to the readable page when one exists. |
-| `/app/event/{key}` | `/app/event/open-synth-jam-k7m4q9` | React event inspector for schedule and record diagnostics. Event titles link to the public HTML page. |
+| `/app/event/{key}` | `/app/event/open-synth-jam-k7m4q9` | React event detail opened from the interactive feed. Includes a link to the public HTML page. |
 | `/sitemap.xml` | `/sitemap.xml` | Lists both published city editions. Individual detail pages are linked from the listings. |
 | `/robots.txt` | `/robots.txt` | Advertises the sitemap. |
 
@@ -28,8 +28,8 @@ In the public tree, `lt` means Lithuanian. Geography comes from the registered c
 
 The 2026-12-09 decision makes `/app` the browser entry. Its initial HTML includes
 ordinary links to both monthly editions. The sitemap lists those editions, which link
-to individual event pages. Event titles in both the browser and the monthly listings
-open the same Python-rendered `/event/{key}` page.
+to the Python-rendered `/event/{key}` pages. Event titles in the browser open
+`/app/event/{key}`, which links to the public page for sharing.
 
 Production Caddy forwards `/` to Python and serves `/app` through the SPA fallback.
 The existing fallback serves `/vilnius` too, so React replaces that URL with

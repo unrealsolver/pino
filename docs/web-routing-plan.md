@@ -99,7 +99,7 @@ browser lives at `/app` as of 2026-12-09. The linked proposal records the curren
 | `/lt/vilnius`, `/en/vilnius` | Python-rendered monthly city listings |
 | `/event/{event_id}` | Existing UUID link. Redirects to the readable page when one exists. |
 | `/event/{title-slug}-{short-id}` | Canonical standalone event page, e.g. `/event/open-synth-jam-k7m4q9`. |
-| `/app/event/{key}` | React event inspector for schedule and record diagnostics. |
+| `/app/event/{key}` | React event detail opened from the interactive feed. |
 | `/event/` | Existing list during migration; compatibility redirect to Vilnius preserving filters |
 
 Migration `0008` freezes each available short title for URLs. Migration `0009`
@@ -108,8 +108,8 @@ New suffixes use lowercase letters and digits, excluding `o` and `0`.
 Publication retries with a fresh suffix on a uniqueness conflict. Slugs
 lowercase the frozen title and normalize accents and punctuation. Events without
 a usable short title keep their UUID URL until a title is assigned. Later edits
-leave the readable key intact. The public listings and the interactive feed both link to
-`/event/{key}`, which Python renders. The SPA entry HTML links to the monthly listings.
+leave the readable key intact. The public listings link to `/event/{key}`, which Python renders.
+The interactive feed links to `/app/event/{key}`, with a link to the public page.
 
 These route choices include the user's 2026-10-24 clarification: both short and
 country-qualified city URLs remain valid, with explicit short aliases for supported
@@ -187,8 +187,8 @@ print. Provide a visible close button and support Escape. On close, keep the
 list's scroll position and return focus to the thumbnail. Rows without an image
 have no poster action.
 
-The event title links to the standalone detail page once public event URLs are
-available. Preserve the clicked occurrence when opening details from the list.
+The event title opens the React detail view from the interactive feed. Preserve
+the browsing position when returning from the detail view.
 Defer a detail panel until browsing shows a need for more than the poster preview
 and the information already in the row. The poster preview can ship independently
 of the detail page.

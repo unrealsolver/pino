@@ -60,7 +60,7 @@ export function VirtualEventList({
 
   function rememberPosition(event: MouseEvent<HTMLDivElement>) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    if (!(event.target instanceof Element) || !event.target.closest("[data-public-event-link]")) return;
+    if (!(event.target instanceof Element) || !event.target.closest("[data-event-detail-link]")) return;
 
     const scrollY = window.scrollY;
     const row = scrollY >= scrollMargin ? virtualizer.getVirtualItemForOffset(scrollY) : undefined;
@@ -70,7 +70,6 @@ export function VirtualEventList({
       scrollY
     };
     window.history.replaceState({ ...window.history.state, pinoFeedScroll: position }, "");
-    restoredEntries.add(window.history.state);
     window.history.scrollRestoration = "manual";
   }
 

@@ -73,9 +73,9 @@ it("opens the SPA detail directly and links to the public HTML page", async () =
 });
 
 it.each([
-  [event.event_path, "/event/monday-synth-jam-k7m4q9"],
-  [undefined, "/event/event-1"]
-])("links the feed title to the public HTML page", (eventPath, expectedHref) => {
+  [event.event_path, "/app/event/monday-synth-jam-k7m4q9"],
+  [undefined, "/app/event/event-1"]
+])("links the feed title to the SPA event page", (eventPath, expectedHref) => {
   const startsAt = "2026-12-10T18:00:00Z";
   const occurrence = {
     key: "session",
@@ -87,13 +87,15 @@ it.each([
   };
   render(
     <AppProviders queryClient={new QueryClient()}>
-      <EventLine
-        occurrence={occurrence}
-        timeZone={event.timezone}
-        isHidden={false}
-        onOpenPoster={vi.fn()}
-        onToggleHidden={vi.fn()}
-      />
+      <MemoryRouter>
+        <EventLine
+          occurrence={occurrence}
+          timeZone={event.timezone}
+          isHidden={false}
+          onOpenPoster={vi.fn()}
+          onToggleHidden={vi.fn()}
+        />
+      </MemoryRouter>
     </AppProviders>
   );
   expect(screen.getByRole("link", { name: event.title })).toHaveAttribute("href", expectedHref);
