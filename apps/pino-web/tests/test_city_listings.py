@@ -101,6 +101,10 @@ def test_published_city_listings_render_localized_html_and_group_occurrences(
         assert client.get("/fr/vilnius").status_code == 404
         detail = client.get(event_path)
         assert detail.status_code == 200
+        detail_page = BeautifulSoup(detail.text, "html.parser")
+        assert detail_page.select_one('meta[name="pino-version"]')["content"] == (
+            client.get("/api/version").json()["version"]
+        )
         assert "25 October 2026 · 18:00 – 26 October 2026 · 02:00" in detail.text
         assert "7 November 2026" in detail.text
         assert BeautifulSoup(detail.text, "html.parser").find("script") is None

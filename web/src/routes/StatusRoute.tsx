@@ -24,6 +24,7 @@ import { Link } from "react-router-dom";
 
 import {
   fetchStats,
+  fetchVersion,
   statsQueryKey,
   type StatsCity,
   type StatsIngestionWeek,
@@ -48,6 +49,10 @@ const REFINEMENT_KINDS: ReadonlyArray<[keyof StatsRefinementItemCounts, string]>
 ];
 
 export function StatusRoute() {
+  const versionQuery = useQuery({
+    queryKey: ["version"],
+    queryFn: ({ signal }) => fetchVersion({ signal })
+  });
   const statsQuery = useQuery({
     queryKey: statsQueryKey(STATUS_WEEKS),
     queryFn: ({ signal }) => fetchStats(STATUS_WEEKS, { signal })
@@ -77,7 +82,12 @@ export function StatusRoute() {
           <Stack gap="xs">
             <Group justify="space-between" align="flex-start" gap="md" wrap="wrap">
               <div>
-                <Title order={1}>Data status</Title>
+                <Group gap="sm" align="center">
+                  <Title order={1}>Data status</Title>
+                  {versionQuery.data && (
+                    <Text size="sm" c="dimmed">Version {versionQuery.data.version}</Text>
+                  )}
+                </Group>
                 <Text size="sm" c="dimmed">
                   Stored ingestion, refinement, and recorded source sync.
                 </Text>
@@ -90,7 +100,10 @@ export function StatusRoute() {
                   variant="light"
                   leftSection={<RefreshCw size={16} />}
                   loading={statsQuery.isFetching}
-                  onClick={refetchStats}
+                  onClick={() => {
+                    refetchStats();
+                    void versionQuery.refetch();
+                  }}
                 >
                   Refresh
                 </Button>
