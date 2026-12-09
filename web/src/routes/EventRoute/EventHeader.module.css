@@ -1,0 +1,7 @@
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-block: var(--mantine-spacing-xs);
+  background: var(--mantine-color-wood-0);
+}

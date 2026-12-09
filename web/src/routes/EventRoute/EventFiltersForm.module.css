@@ -1,0 +1,5 @@
+@media (width < 62em) {
+  .panel[data-expanded="false"] {
+    display: none;
+  }
+}

@@ -2,6 +2,8 @@ import { ActionIcon, Anchor, Checkbox, Group, Text, Title } from "@mantine/core"
 import { CalendarClock, RefreshCw } from "lucide-react";
 import { Link } from "react-router-dom";
 
+import classes from "./EventHeader.module.css";
+
 export function EventHeader({
   cityName,
   hasLoadedData,
@@ -20,7 +22,7 @@ export function EventHeader({
   onShowHiddenChange: (value: boolean) => void;
 }) {
   return (
-    <Group justify="space-between" align="center" gap="md" wrap="wrap">
+    <Group component="header" className={classes.header} justify="space-between" align="center" gap="md" wrap="wrap">
       <Group gap="sm">
         <CalendarClock size={28} strokeWidth={1.8} />
         <div>
