@@ -9,3 +9,11 @@ body {
   min-height: 100vh;
   background: var(--mantine-color-wood-0);
 }
+
+.public-listings nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--mantine-spacing-md);
+  padding: var(--mantine-spacing-md);
+}

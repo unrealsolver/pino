@@ -88,16 +88,18 @@ Use disposable databases only; live migration/publication is separate work.
 The [city rendering decision of 2026-12-01](public-event-routes-proposal.md)
 supersedes the city alias and rendering sequence below for Vilnius. Python serves
 grouped monthly HTML at `/lt/vilnius` and `/en/vilnius`. The expanded React
-browser lives at `/vilnius`. The linked proposal includes the implementation plan.
+browser lives at `/app` as of 2026-12-09. The linked proposal records the current route contract.
 
 | Route | Contract |
 | --- | --- |
-| `/` | Entry redirect to a supported IP-inferred city when available, otherwise Vilnius |
-| `/lt` | Entry redirect to a supported inferred Lithuanian city, otherwise Vilnius |
-| `/vilnius` | Supported short route rendering the same city feed as `/lt/vilnius` |
-| `/lt/vilnius` | Explicit city feed; normalized lowercase country/city identifiers |
+| `/` | HTTP 308 to `/app`, preserving the query |
+| `/lt`, `/en` | Published listing entry points. Filtered Lithuanian legacy links go to `/app`. |
+| `/app` | Canonical React city browser |
+| `/vilnius` | Deprecated browser alias that redirects to `/app`, preserving the query |
+| `/lt/vilnius`, `/en/vilnius` | Python-rendered monthly city listings |
 | `/event/{event_id}` | Existing UUID link. Redirects to the readable page when one exists. |
 | `/event/{title-slug}-{short-id}` | Canonical standalone event page, e.g. `/event/open-synth-jam-k7m4q9`. |
+| `/app/event/{key}` | React event inspector for schedule and record diagnostics. |
 | `/event/` | Existing list during migration; compatibility redirect to Vilnius preserving filters |
 
 Migration `0008` freezes each available short title for URLs. Migration `0009`
@@ -106,7 +108,8 @@ New suffixes use lowercase letters and digits, excluding `o` and `0`.
 Publication retries with a fresh suffix on a uniqueness conflict. Slugs
 lowercase the frozen title and normalize accents and punctuation. Events without
 a usable short title keep their UUID URL until a title is assigned. Later edits
-leave the readable key intact. SSR and SPA listings generate the same link.
+leave the readable key intact. The public listings and the interactive feed both link to
+`/event/{key}`, which Python renders. The SPA entry HTML links to the monthly listings.
 
 These route choices include the user's 2026-10-24 clarification: both short and
 country-qualified city URLs remain valid, with explicit short aliases for supported

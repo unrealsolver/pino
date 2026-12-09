@@ -13,7 +13,7 @@ export function AppRoutes() {
     <Routes>
       {/* Explicit system route wins over the wildcard city handler. */}
       <Route path="/status" element={<StatusRoute />} />
-      <Route path="/event/:eventId" element={<EventDetailRoute />} />
+      <Route path="/app/event/:eventId" element={<EventDetailRoute />} />
       <Route path="*" element={<CityRoute />} />
     </Routes>
   );

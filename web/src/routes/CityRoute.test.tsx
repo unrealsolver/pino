@@ -77,7 +77,7 @@ afterEach(() => {
 });
 
 describe("city route composition", () => {
-  it.each(["/vilnius", "/lt/vilnius"])(
+  it.each(["/app", "/lt/vilnius"])(
     "renders the same city feed at %s without changing the requested path",
     async (path) => {
       const fetchMock = mockApi();
@@ -91,13 +91,13 @@ describe("city route composition", () => {
     }
   );
 
-  it.each(["/", "/lt", "/event", "/event/"])(
-    "replace-redirects %s to /vilnius and preserves query and hash",
+  it.each(["/", "/vilnius", "/lt", "/event", "/event/"])(
+    "replace-redirects %s to /app and preserves query and hash",
     async (path) => {
       const fetchMock = mockApi();
       const { router } = renderApp([`${path}?${WINDOW_QUERY}&keep=1#section`]);
 
-      await waitFor(() => expect(router.state.location.pathname).toBe("/vilnius"));
+      await waitFor(() => expect(router.state.location.pathname).toBe("/app"));
       expect(router.state.location.search).toBe(`?${WINDOW_QUERY}&keep=1`);
       expect(router.state.location.hash).toBe("#section");
       expect(router.state.historyAction).toBe("REPLACE");
@@ -106,7 +106,7 @@ describe("city route composition", () => {
     }
   );
 
-  it.each(["/vilnius", "/lt/vilnius"])(
+  it.each(["/app", "/lt/vilnius"])(
     "keeps the requested %s pathname through ordinary filter navigation",
     async (path) => {
       mockApi();
@@ -125,7 +125,7 @@ describe("city route composition", () => {
   it("normalizes known city paths to lowercase and no trailing slash with replace", async () => {
     mockApi();
     const shortRouter = renderApp(["/Vilnius/?keep=1#section"]).router;
-    await waitFor(() => expect(shortRouter.state.location.pathname).toBe("/vilnius"));
+    await waitFor(() => expect(shortRouter.state.location.pathname).toBe("/app"));
     expect(shortRouter.state.location.search).toBe("?keep=1");
     expect(shortRouter.state.location.hash).toBe("#section");
     expect(shortRouter.state.historyAction).toBe("REPLACE");
@@ -142,7 +142,7 @@ describe("city route composition", () => {
     renderApp([`/ge/batumi?${WINDOW_QUERY}`]);
 
     expect(await screen.findByTestId("city-not-found")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Browse Vilnius" })).toHaveAttribute("href", "/vilnius");
+    expect(screen.getByRole("link", { name: "Browse Vilnius" })).toHaveAttribute("href", "/app");
     expect(screen.queryByText(/Events in/)).not.toBeInTheDocument();
     expect(eventRequests(fetchMock)).toHaveLength(0);
   });
@@ -280,8 +280,8 @@ describe("city timezone display and picker edits", () => {
   it.each(["From", "To"])("normalizes invalid URL filters on an unchanged %s action using replace", async (field) => {
     const fetchMock = mockApi();
     const { router } = renderApp([
-      "/vilnius?keep=previous",
-      "/vilnius?date_from=2026-06-01T00%3A00%3A00.000Z&date_to=bad&keep=1"
+      "/app?keep=previous",
+      "/app?date_from=2026-06-01T00%3A00%3A00.000Z&date_to=bad&keep=1"
     ]);
     await screen.findByText("Events in Vilnius");
     await waitFor(() => expect(eventRequests(fetchMock)).toHaveLength(1));
@@ -421,7 +421,7 @@ describe("city timezone display and picker edits", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-03-29T10:00:00.000Z"));
     const fetchMock = mockApi();
-    const { router } = renderApp(["/vilnius?keep=1"]);
+    const { router } = renderApp(["/app?keep=1"]);
 
     await screen.findByText("Events in Vilnius");
     const keyBefore = router.state.location.key;
@@ -521,7 +521,7 @@ describe("city date-only filter URLs", () => {
     const dateOnly =
       "/lt/vilnius?date_from=2026-10-25&date_to=2026-10-26&keep=1#section";
     const explicit =
-      `/vilnius?date_from=${encodeURIComponent("2026-10-24T21:00:00.000Z")}` +
+      `/app?date_from=${encodeURIComponent("2026-10-24T21:00:00.000Z")}` +
       `&date_to=${encodeURIComponent("2026-10-25T22:00:00.000Z")}&keep=1#section`;
     const { router } = renderApp([dateOnly, explicit], { queryClient, initialIndex: 0 });
 
@@ -535,7 +535,7 @@ describe("city date-only filter URLs", () => {
     await act(async () => {
       await router.navigate(1);
     });
-    await waitFor(() => expect(router.state.location.pathname).toBe("/vilnius"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/app"));
     await screen.findByText("Events in Vilnius");
     // The equivalent explicit-instant spelling reuses the same resolved cache entry.
     expect(eventRequests(fetchMock)).toHaveLength(1);
@@ -558,7 +558,7 @@ describe("city date-only filter URLs", () => {
   it("keeps canonical date-only midnight stable on an unchanged picker action", async () => {
     mockApi();
     const { router } = renderApp([
-      "/vilnius?keep=1&date_from=2026-10-25&date_to=2026-11-24#section"
+      "/app?keep=1&date_from=2026-10-25&date_to=2026-11-24#section"
     ]);
     await screen.findByText("Events in Vilnius");
     expect((screen.getByLabelText("From") as HTMLInputElement).value).toBe("2026-10-25 00:00");
@@ -580,7 +580,7 @@ describe("city date-only filter URLs", () => {
   it("keeps non-midnight bounds as UTC ISO while compacting a midnight To with replace", async () => {
     const fetchMock = mockApi();
     const { router } = renderApp([
-      `/vilnius?date_from=${encodeURIComponent("2026-06-08T07:00:00.000Z")}` +
+      `/app?date_from=${encodeURIComponent("2026-06-08T07:00:00.000Z")}` +
         `&date_to=${encodeURIComponent("2026-07-08T21:00:00.000Z")}&keep=1`
     ]);
     await screen.findByText("Events in Vilnius");

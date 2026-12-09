@@ -40,7 +40,7 @@
   </header>
   <main>
     <h1>{{ edition.title }}</h1>
-    <p>{{ first_day }} – {{ last_day }} · <a href="/vilnius">{{ edition.browse }}</a></p>
+    <p>{{ first_day }} – {{ last_day }} · <a href="/app">{{ edition.browse }}</a></p>
     {% for day in days %}
     <section>
       <h2><time datetime="{{ day.date }}">{{ day.label }}</time></h2>

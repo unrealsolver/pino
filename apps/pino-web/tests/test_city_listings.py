@@ -62,7 +62,7 @@ def test_published_city_listings_render_localized_html_and_group_occurrences(
             page = BeautifulSoup(response.text, "html.parser")
             assert page.html["lang"] == language
             assert page.h1.get_text() == heading
-            assert page.select_one('a[href="/vilnius"]') is not None
+            assert page.select_one('a[href="/app"]') is not None
             assert page.select_one("link[rel=canonical]")["href"] == (
                 f"https://pino.based.lt/{language}/vilnius"
             )
@@ -73,7 +73,7 @@ def test_published_city_listings_render_localized_html_and_group_occurrences(
             assert event_links[0].get_text() == title
             assert "A & B" in page.get_text()
             assert next_date in page.select_one("details").get_text()
-            day_link = page.select_one('a[href^="/vilnius?"]')["href"]
+            day_link = page.select_one('a[href^="/app?"]')["href"]
             assert parse_qs(urlsplit(day_link).query) == {
                 "date_from": ["2026-10-25"],
                 "date_to": ["2026-10-25T23:59:59.999000+02:00"],
@@ -104,7 +104,7 @@ def test_legacy_filtered_lithuanian_city_links_redirect_to_browser(tmp_path: Pat
         query = "category=music&category=art&q=gyva%20muzika&utm_source=share"
         redirect = client.get(f"/lt/vilnius?{query}", follow_redirects=False)
         assert redirect.status_code == 307
-        assert redirect.headers["location"] == f"/vilnius?{query}"
+        assert redirect.headers["location"] == f"/app?{query}"
         assert client.get("/lt/vilnius?utm_source=share").status_code == 200
         assert client.get(f"/en/vilnius?{query}", follow_redirects=False).status_code == 200
 
@@ -113,15 +113,18 @@ def test_city_entry_redirects_and_sitemap(tmp_path: Path) -> None:
     store = SQLiteStore(tmp_path / "pino.sqlite")
     with TestClient(create_app(config=PinoConfig(), store=store)) as client:
         for path, target in [
-            ("/", "/vilnius"),
-            ("/?utm_source=share", "/vilnius?utm_source=share"),
+            ("/", "/app"),
+            ("/?utm_source=share", "/app?utm_source=share"),
+            ("/vilnius?utm_source=share", "/app?utm_source=share"),
+            ("/vilnius/", "/app"),
             ("/lt?utm_source=share", "/lt/vilnius?utm_source=share"),
             ("/en", "/en/vilnius"),
-            ("/?category=music&category=art", "/vilnius?category=music&category=art"),
+            ("/?category=music&category=art", "/app?category=music&category=art"),
         ]:
             response = client.get(path, follow_redirects=False)
-            assert response.status_code == 307
+            assert response.status_code == (308 if target.startswith("/app") else 307)
             assert response.headers["location"] == target
+        assert client.head("/", follow_redirects=False).headers["location"] == "/app"
 
         sitemap = client.get("/sitemap.xml")
         assert sitemap.headers["content-type"] == "application/xml"
@@ -180,7 +183,7 @@ def test_public_detail_renders_past_schedule_and_poster(tmp_path: Path) -> None:
         short_id = publication.url_key.rsplit("-", 1)[-1]
         assert [code.get_text() for code in page.find_all("code")] == [short_id, publication.event_id]
         assert "Short title · Gallery Exhibition" in page.get_text()
-        assert page.select_one('a[href="/vilnius"]').get_text() == "Browse all events"
+        assert page.select_one('a[href="/app"]').get_text() == "Browse all events"
         assert "Saturday · 12:00–16:00" in page.get_text()
         assert "2025-01-31" in page.get_text()
         assert page.select_one("link[rel=canonical]")["href"] == (

@@ -25,6 +25,10 @@ export type EventOccurrence = {
 
 const UI_LOCALE = "en-LT";
 
+export function publicEventPath(event: Pick<EventItem, "event_path" | "event_id">): string {
+  return event.event_path ?? `/event/${encodeURIComponent(event.event_id)}`;
+}
+
 /** City-local midnight for "today"; legacy callers may omit the timezone. */
 export function todayMorning(
   reference: Date = new Date(),

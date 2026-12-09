@@ -1,12 +1,12 @@
 import { ActionIcon, Anchor, Badge, Group, Image, Paper, Progress, Stack, Text, ThemeIcon, Tooltip, UnstyledButton } from "@mantine/core";
 import classes from "./EventLine.module.css";
 import { ExternalLink, Eye, EyeOff, MapPin } from "lucide-react";
-import { Link, useLocation } from "react-router-dom";
 
 import type { EventItem } from "../../api";
 import {
   eventProgress,
   formatTimeRange,
+  publicEventPath,
   topCategories,
   type EventOccurrence
 } from "../../eventUtils";
@@ -25,7 +25,6 @@ export function EventLine({
   onToggleHidden: () => void;
 }) {
   const event = occurrence.event;
-  const listLocation = useLocation();
   const posterSrc = event.images?.[0];
   const categories = topCategories(event);
   const progress = eventProgress(event, occurrence.day, timeZone);
@@ -87,14 +86,7 @@ export function EventLine({
           <Group gap="xs" wrap="nowrap" align="start">
             <Text role="heading" aria-level={3} className={classes.breakAnywhere} miw={0} fw={600} lineClamp={2}>
               <Anchor
-                component={Link}
-                to={event.event_path ?? `/event/${encodeURIComponent(event.event_id)}`}
-                state={{
-                  listPath: listLocation.pathname + listLocation.search + listLocation.hash,
-                  startsAt: event.starts_at,
-                  endsAt: event.ends_at,
-                  timeZone
-                }}
+                href={publicEventPath(event)}
                 c="inherit"
                 fw="inherit"
               >

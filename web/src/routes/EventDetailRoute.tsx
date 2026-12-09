@@ -4,21 +4,15 @@ import {
 } from "@mantine/core";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 
 import { fetchEvent } from "../api";
+import { cityBrowserPath } from "../cityRoutes";
+import { publicEventPath } from "../eventUtils";
 import { formatInTimeZone } from "../timezone";
-
-type EventNavigation = {
-  listPath: string;
-  startsAt: string;
-  endsAt: string | null;
-  timeZone: string;
-};
 
 export function EventDetailRoute() {
   const { eventId = "" } = useParams();
-  const navigation = useLocation().state as EventNavigation | null;
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [eventId]);
@@ -28,16 +22,13 @@ export function EventDetailRoute() {
     queryFn: ({ signal }) => fetchEvent(eventId, { signal })
   });
   const event = query.data;
-  const cityPath = event?.city_id && /^[a-z]{2}\/[a-z0-9-]+$/.test(event.city_id)
-    ? `/${event.city_id}`
-    : "/vilnius";
   const sourceUrl = event?.url && /^https?:\/\//i.test(event.url) ? event.url : null;
 
   return (
     <Container component="main" size="md" py="xl">
       <Stack gap="lg">
-        <Anchor component={Link} to={navigation?.listPath ?? cityPath} w="fit-content">
-          {navigation ? "Back to events" : "Browse events"}
+        <Anchor component={Link} to={cityBrowserPath(event?.city_id)} w="fit-content">
+          Browse events
         </Anchor>
         {query.isPending && <Loader aria-label="Loading event" />}
         {query.isError && (
@@ -54,15 +45,9 @@ export function EventDetailRoute() {
             <Stack gap="xs">
               <Title order={1}>{event.title}</Title>
               {event.location && <Text>{event.location}</Text>}
-              {navigation && (
-                <Text fw={600}>
-                  {formatDate(navigation.startsAt, navigation.timeZone)}
-                  {navigation.endsAt && ` – ${formatDate(navigation.endsAt, navigation.timeZone)}`}
-                  {" · "}{navigation.timeZone}
-                </Text>
-              )}
               <Group gap="sm">
                 <Text size="sm" c="dimmed">{event.source}</Text>
+                <Anchor href={publicEventPath(event)}>Public event page</Anchor>
                 {sourceUrl && (
                   <Anchor href={sourceUrl} target="_blank" rel="noreferrer">
                     Open original listing

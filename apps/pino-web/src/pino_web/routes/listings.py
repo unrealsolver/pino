@@ -59,17 +59,19 @@ router = APIRouter()
 templates = Environment(loader=PackageLoader("pino_web"), autoescape=select_autoescape())
 
 
-@router.get("/", include_in_schema=False)
+@router.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
+@router.api_route("/vilnius", methods=["GET", "HEAD"], include_in_schema=False)
+@router.api_route("/vilnius/", methods=["GET", "HEAD"], include_in_schema=False)
 @router.get("/lt", include_in_schema=False)
 @router.get("/en", include_in_schema=False)
 def discovery_entry(request: Request) -> RedirectResponse:
     language = "en" if request.url.path == "/en" else "lt"
     destination = f"/{language}/vilnius"
-    if request.url.path == "/" or (
-        language == "lt" and LEGACY_FILTER_KEYS.intersection(request.query_params)
-    ):
-        destination = "/vilnius"
     query = request.url.query
+    if request.url.path in {"/", "/vilnius", "/vilnius/"}:
+        return RedirectResponse(f"/app?{query}" if query else "/app", status_code=308)
+    if language == "lt" and LEGACY_FILTER_KEYS.intersection(request.query_params):
+        destination = "/app"
     return RedirectResponse(f"{destination}?{query}" if query else destination)
 
 
@@ -155,7 +157,7 @@ def city_listing(
     if edition is None or city is None:
         raise HTTPException(status_code=404, detail="City listing not found")
     if language == "lt" and LEGACY_FILTER_KEYS.intersection(request.query_params):
-        return RedirectResponse(f"/vilnius?{request.url.query}", status_code=307)
+        return RedirectResponse(f"/app?{request.url.query}", status_code=307)
 
     city_timezone = ZoneInfo(city.timezone)
     now = datetime.now(city_timezone)
@@ -211,7 +213,7 @@ def _plausible_enabled(request: Request) -> bool:
 def _day_link(day: date, city_timezone: ZoneInfo) -> str:
     day_end = datetime.combine(day, time(23, 59, 59, 999000), tzinfo=city_timezone)
     params = urlencode({"date_from": day.isoformat(), "date_to": day_end.isoformat()})
-    return f"/vilnius?{params}"
+    return f"/app?{params}"
 
 
 def _event_date(day: date) -> str:
