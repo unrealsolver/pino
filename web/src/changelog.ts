@@ -13,6 +13,16 @@ export type ChangelogRelease = {
 // Dates are GitHub publication dates in Europe/Vilnius.
 const publishedReleases: Array<ChangelogRelease & { date: string }> = [
   {
+    version: "v0.3.15",
+    date: "2026-12-10",
+    entries: [
+      { category: "Feature", description: "The feed header and current day stay visible while you scroll on desktop and mobile." },
+      { category: "Feature", description: "Mobile filters start collapsed and show how many filters are active." },
+      { category: "Feature", description: "Added a changelog with links to past releases. Data status shows the running Pino version." },
+      { category: "Maintenance", description: "Exposed the build version to the app and public pages, and added browser coverage for the feed layout." }
+    ]
+  },
+  {
     version: "v0.3.14",
     date: "2026-12-09",
     entries: [
@@ -162,12 +172,6 @@ const publishedReleases: Array<ChangelogRelease & { date: string }> = [
 ];
 
 export const changelog: ChangelogRelease[] = [
-  {
-    version: "Unreleased",
-    entries: [
-      { category: "Feature", description: "Added a changelog and the running Pino version on the Data status page." }
-    ]
-  },
   ...publishedReleases.map((release) => ({
     ...release,
     url: `https://github.com/unrealsolver/pino/releases/tag/${release.version}`
